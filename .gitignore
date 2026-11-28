@@ -1,0 +1,18 @@
+# Environment secrets — NEVER commit
+.env
+
+# Dependencies
+node_modules/
+
+# User uploads (runtime generated)
+public/uploads/
+
+# Demo database — excluded per user preference
+data/db.json
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

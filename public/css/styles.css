@@ -1950,104 +1950,119 @@ textarea.field-control {
   padding: 26px 32px 88px;
 }
 
+/* ── Vehicle Catalog Grid — 3 columns ─────────────────────────────────────── */
 .inv-catalog-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 
 /* ==========================================================================
-   APEX VEHICLE MODULE (.apex-vmod)
-   Showroom-grade 2-column automotive module — deep black, metallic gray, Apex red
+   APEX VEHICLE CARD (.vcard)
+   Premium dark-surface automotive module
+   3-col desktop · 2-col tablet · 1-col mobile
    ========================================================================== */
-.apex-vmod {
+
+.vcard {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, rgba(16, 16, 20, 0.72) 0%, rgba(9, 9, 12, 0.92) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #111115;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 3px;
   overflow: hidden;
-  transition: border-color 0.3s ease, transform 0.35s var(--ease-out-expo);
+  transition: border-color 0.3s ease, transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease;
 }
 
-.apex-vmod::before {
+/* red top-left accent line, expands on hover */
+.vcard::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
-  width: 72px;
+  width: 48px;
   height: 2px;
   background: #c81e1e;
-  z-index: 6;
-  transition: width 0.35s var(--ease-out-expo), background 0.3s ease;
+  z-index: 10;
+  transition: width 0.4s var(--ease-out-expo);
 }
 
-.apex-vmod:hover {
-  border-color: rgba(255, 255, 255, 0.24);
+.vcard:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-3px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
 }
 
-.apex-vmod:hover::before {
-  width: 120px;
-  background: #e11d48;
+.vcard:hover::before {
+  width: 100%;
 }
 
-/* A. IMAGE STAGE (65–70% of module) */
-.apex-vmod-stage {
+/* ── A. IMAGE STAGE ─────────────────────────────────────────────────────── */
+.vcard-stage {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 9;
-  min-height: 280px;
-  background: #070709;
+  aspect-ratio: 16 / 10;
+  background: #0a0a0d;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
-.apex-vmod-ambient {
+/* ambient color glow from vehicle tint */
+.vcard-ambient {
   position: absolute;
-  inset: -10%;
-  background: radial-gradient(ellipse 70% 60% at 50% 45%, var(--stage-tint, #1f2937) 0%, transparent 72%);
-  opacity: 0.38;
+  inset: -15%;
+  background: radial-gradient(ellipse 65% 55% at 50% 50%, var(--vtint, #1f2937) 0%, transparent 68%);
+  opacity: 0.32;
   pointer-events: none;
   z-index: 0;
+  transition: opacity 0.5s ease;
 }
 
-.apex-vmod-img {
+.vcard:hover .vcard-ambient {
+  opacity: 0.48;
+}
+
+.vcard-img {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.75s var(--ease-out-expo);
+  transition: transform 0.8s var(--ease-out-expo);
 }
 
-.apex-vmod:hover .apex-vmod-img {
-  transform: scale(1.03);
+.vcard:hover .vcard-img {
+  transform: scale(1.045);
 }
 
-.apex-vmod-empty {
+.vcard-no-img {
   position: relative;
   z-index: 1;
   height: 100%;
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.22);
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.apex-vmod-scrim {
+/* gradient scrim: darkens top (for HUD) and bottom (for identity) */
+.vcard-scrim {
   position: absolute;
   inset: 0;
   z-index: 2;
   background:
-    linear-gradient(180deg, rgba(7, 7, 9, 0.62) 0%, transparent 28%),
-    linear-gradient(180deg, transparent 42%, rgba(9, 9, 12, 0.72) 74%, rgba(10, 10, 13, 0.98) 100%);
+    linear-gradient(180deg, rgba(5, 5, 7, 0.72) 0%, transparent 32%),
+    linear-gradient(180deg, transparent 46%, rgba(10, 10, 14, 0.78) 72%, rgba(10, 10, 14, 1) 100%);
   pointer-events: none;
 }
 
-/* Top HUD Telemetry Bar */
-.apex-vmod-hud {
+/* top bar: unit code + status badge */
+.vcard-topbar {
   position: absolute;
   top: 0;
   left: 0;
@@ -2056,276 +2071,229 @@ textarea.field-control {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
+  padding: 12px 14px;
 }
 
-.apex-vmod-hud-left,
-.apex-vmod-hud-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.apex-vmod-code {
+.vcard-unit {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.5);
   font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: #ffffff;
 }
 
-.apex-vmod-sep {
-  width: 1px;
-  height: 12px;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.apex-vmod-cat {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
-}
-
-.apex-vmod-photos {
+.vcard-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
-  padding-right: 10px;
-  border-right: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.apex-vmod-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 10, 14, 0.6);
 }
 
-.apex-vmod-status--available { color: #34d399; }
-.apex-vmod-status--reserved { color: #fbbf24; }
-.apex-vmod-status--sold { color: #f87171; }
+.vcard-badge--available { color: #34d399; }
+.vcard-badge--reserved  { color: #fbbf24; }
+.vcard-badge--sold      { color: #f87171; }
 
-.apex-vmod-status-dot {
-  width: 6px;
-  height: 6px;
+.vcard-dot {
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
+  flex-shrink: 0;
 }
 
-/* B. VEHICLE IDENTITY (anchored inside lower stage scrim) */
-.apex-vmod-identity {
+/* photo count chip (bottom-right of stage) */
+.vcard-photocount {
+  position: absolute;
+  bottom: 56px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  letter-spacing: 0.06em;
+}
+
+/* identity overlay: brand + model + version — anchored at bottom of stage */
+.vcard-overlay {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 4;
-  padding: 0 22px 18px;
+  padding: 0 16px 14px;
 }
 
-.apex-vmod-brand-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.apex-vmod-red-rule {
-  width: 14px;
-  height: 2px;
-  background: #c81e1e;
-  flex-shrink: 0;
-}
-
-.apex-vmod-brand {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+.vcard-brand-eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 3px;
 }
 
-.apex-vmod-model {
+.vcard-model-name {
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: clamp(18px, 1.9vw, 24px);
   font-weight: 600;
   letter-spacing: -0.025em;
-  line-height: 1.08;
+  line-height: 1.1;
   color: #ffffff;
 }
 
-.apex-vmod-version {
-  margin-top: 4px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.62);
+.vcard-version-line {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.52);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* C. TECHNICAL DATA PANEL */
-.apex-vmod-telemetry {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.015);
-}
-
-.apex-vmod-spec {
-  padding: 12px 14px;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+/* ── B. SPECS STRIP ─────────────────────────────────────────────────────── */
+.vcard-specs {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.018);
+  min-height: 38px;
 }
 
-.apex-vmod-spec:last-child {
-  border-right: 0;
-}
-
-.apex-vmod-spec-label {
+.vcard-spec {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-  white-space: nowrap;
-}
-
-.apex-vmod-spec-val {
-  font-size: 12.5px;
+  gap: 4px;
+  font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.68);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--font-display);
 }
 
-/* D. PRICE & ACTION MODULE */
-.apex-vmod-footer {
+.vcard-spec svg {
+  color: rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.vcard-spec-div {
+  width: 1px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 8px;
+  flex-shrink: 0;
+}
+
+/* ── C. FOOTER: PRICE + ACTIONS ─────────────────────────────────────────── */
+.vcard-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 18px 22px 20px;
+  gap: 12px;
+  padding: 14px 16px 16px;
   margin-top: auto;
 }
 
-.apex-vmod-price-zone {
-  min-width: 0;
-}
-
-.apex-vmod-price-kicker {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-  margin-bottom: 4px;
-}
-
-.apex-vmod-price-row {
+.vcard-price-block {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 6px;
 }
 
-.apex-vmod-currency {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+.vcard-currency {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   color: #c81e1e;
-}
-
-.apex-vmod-price {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  color: #ffffff;
-}
-
-.apex-vmod-finance {
-  margin-top: 5px;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.56);
-}
-
-.apex-vmod-finance span {
-  color: rgba(255, 255, 255, 0.86);
-  font-weight: 500;
-}
-
-.apex-vmod-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   flex-shrink: 0;
 }
 
-.apex-vmod-cta {
-  display: inline-flex;
+.vcard-price {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.vcard-actions {
+  display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 18px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+/* "Ver" CTA button */
+.vcard-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-left: 2px solid #c81e1e;
   border-radius: 2px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #ffffff;
-  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, gap 0.25s ease;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, gap 0.22s ease;
 }
 
-.apex-vmod-cta:hover,
-.apex-vmod:hover .apex-vmod-cta {
+.vcard-cta:hover,
+.vcard:hover .vcard-cta {
   background: #ffffff;
   border-color: #ffffff;
   border-left-color: #c81e1e;
   color: #09090b;
-  gap: 11px;
+  gap: 10px;
 }
 
-.apex-vmod-wa {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 13px;
+.vcard-cta--dim {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* WhatsApp icon button */
+.vcard-wa {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 2px;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.52);
+  flex-shrink: 0;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
-.apex-vmod-wa:hover {
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.05);
+.vcard-wa:hover {
+  color: #25D366;
+  border-color: rgba(37, 211, 102, 0.4);
+  background: rgba(37, 211, 102, 0.06);
 }
 
 /* ── Responsive Breakpoints ───────────────────────────────────────────────── */
 @media (max-width: 1160px) {
+  .inv-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .inv-info-panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -2350,7 +2318,7 @@ textarea.field-control {
 
 @media (max-width: 1024px) {
   .inv-catalog-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .inv-arrow--prev { left: 16px; }
   .inv-arrow--next { right: 16px; }
@@ -2421,52 +2389,32 @@ textarea.field-control {
   }
   .inv-catalog-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 16px;
   }
-  .apex-vmod-stage {
-    min-height: 220px;
+  .vcard-stage {
+    aspect-ratio: 16 / 9;
   }
-  .apex-vmod-hud {
-    padding: 12px 16px;
+  .vcard-model-name {
+    font-size: 18px;
   }
-  .apex-vmod-identity {
-    padding: 0 16px 14px;
+  .vcard-price {
+    font-size: 19px;
   }
-  .apex-vmod-telemetry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .vcard-footer {
+    padding: 12px 14px 14px;
   }
-  .apex-vmod-spec {
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .apex-vmod-spec:nth-child(2n) {
-    border-right: 0;
-  }
-  .apex-vmod-spec--engine {
-    grid-column: 1 / -1;
-    border-right: 0;
-    border-bottom: 0;
-  }
-  .apex-vmod-footer {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    padding: 16px;
-  }
-  .apex-vmod-actions {
-    display: grid;
-    grid-template-columns: 1fr auto;
-  }
-  .apex-vmod-cta {
-    justify-content: center;
+  .vcard-specs {
+    padding: 8px 14px;
+    gap: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .inv-ambient-layer,
   .inv-slide,
-  .apex-vmod,
-  .apex-vmod-img {
+  .vcard,
+  .vcard-img,
+  .vcard-ambient {
     transition: none !important;
   }
 }

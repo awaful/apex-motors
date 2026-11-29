@@ -4845,3 +4845,414 @@ textarea.field-control {
 .brand-tile.is-active .brand-logo {
   color: #20242A;
 }
+
+/* ==========================================================================
+   RESPONSIVE REFINEMENTS — 390px & 480px (mobile-first polish)
+   ========================================================================== */
+
+/* --- VDP: Mobile stack --- */
+@media (max-width: 480px) {
+  .vdp-stage {
+    border-radius: 14px;
+    min-height: 220px;
+  }
+  .vdp-thumbs {
+    gap: 6px;
+  }
+  .vdp-thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 8px;
+  }
+  .vdp-breadcrumb {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .vdp-title-block h1 {
+    font-size: clamp(22px, 7vw, 30px);
+  }
+  .vdp-price-main {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+  .vdp-tech-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .vdp-nav-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .vdp-utility-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vdp-utility-row .cp-btn-accent:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Comparador: Mobile --- */
+@media (max-width: 480px) {
+  .cp-comp-slots {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .cp-seg-tabs {
+    width: 100%;
+  }
+  .cp-seg-tab {
+    flex: 1;
+    justify-content: center;
+    font-size: 12.5px;
+    padding: 8px 12px;
+  }
+  .cp-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .cp-seg-tabs {
+    align-self: stretch;
+  }
+}
+
+/* --- Financiamiento navy: Mobile --- */
+@media (max-width: 480px) {
+  .cp-calc-bar {
+    height: 10px;
+    border-radius: 5px;
+  }
+  .cp-term-pills {
+    gap: 6px;
+  }
+  .cp-term-pill {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+  .cp-fin-two-col {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* --- Agendar Cita wizard: Mobile --- */
+@media (max-width: 480px) {
+  .cp-wiz-progress {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cp-wiz-step-label {
+    font-size: 10px;
+  }
+  .cp-wiz-veh-grid {
+    grid-template-columns: 1fr;
+  }
+  .cp-wiz-slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cp-wiz-nav {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  .cp-wiz-nav .cp-btn-outline,
+  .cp-wiz-nav .cp-btn-accent {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --- Proceso de Compra timeline: Mobile --- */
+@media (max-width: 480px) {
+  .cp-tl-track {
+    grid-template-columns: 1fr;
+  }
+  .cp-tl-node-num {
+    font-size: 20px;
+  }
+  .cp-tl-detail-box {
+    padding: 18px;
+  }
+}
+
+/* --- Trade-In: Mobile --- */
+@media (max-width: 480px) {
+  .cp-trade-grid {
+    gap: 24px;
+  }
+  .cp-condition-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cp-condition-pill {
+    justify-content: center;
+  }
+}
+
+/* --- Nosotros & FAQ: Mobile --- */
+@media (max-width: 480px) {
+  .cp-pillars {
+    grid-template-columns: 1fr;
+  }
+  .cp-faq-cats {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cp-faq-cat-btn {
+    font-size: 11.5px;
+    padding: 7px 14px;
+  }
+  .cp-faq-q {
+    font-size: 14px;
+    padding: 14px 16px;
+  }
+  .cp-faq-a {
+    padding: 0 16px 14px;
+    font-size: 13.5px;
+  }
+}
+
+/* --- Contacto charcoal: Mobile --- */
+@media (max-width: 480px) {
+  .cp-contact-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .cp-contact-ctas {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cp-contact-ctas .cp-btn-accent,
+  .cp-contact-ctas .cp-btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --- Brands band: Mobile extreme --- */
+@media (max-width: 390px) {
+  .brands-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .brand-tile {
+    padding: 12px 10px;
+  }
+  .brand-logo svg {
+    height: 22px;
+  }
+  .brand-name {
+    font-size: 13px;
+  }
+  .brand-count {
+    font-size: 10px;
+  }
+}
+
+/* --- Inventory cards: Mobile extreme --- */
+@media (max-width: 390px) {
+  .vcard-price {
+    font-size: 20px;
+  }
+  .vcard-cta {
+    font-size: 11.5px;
+  }
+  .vcard-util-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .vcard-specs {
+    gap: 8px;
+  }
+}
+
+/* --- Stats strip: Mobile --- */
+@media (max-width: 480px) {
+  .cp-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Global section padding reduction on small screens --- */
+@media (max-width: 390px) {
+  .cp-section {
+    padding: 44px 0;
+  }
+  .cp-container {
+    padding: 0 14px;
+  }
+  .cp-title {
+    font-size: clamp(22px, 7vw, 32px);
+  }
+  .cp-eyebrow {
+    font-size: 10px;
+  }
+  .cp-head {
+    margin-bottom: 28px;
+  }
+}
+
+/* ==========================================================================
+   NOSOTROS — Visual identity refinements
+   ========================================================================== */
+.cp-nosotros-story {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  margin-bottom: 64px;
+}
+@media (max-width: 860px) {
+  .cp-nosotros-story {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-bottom: 48px;
+  }
+}
+.cp-nosotros-visual {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ECEFF2 0%, #DDE3EA 100%);
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp-nosotros-visual-inner {
+  padding: 48px 40px;
+  text-align: center;
+}
+.cp-nosotros-visual-num {
+  font-family: var(--font-display, Manrope, sans-serif);
+  font-size: 72px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #34465A;
+  line-height: 1;
+  margin-bottom: 8px;
+  display: block;
+}
+.cp-nosotros-visual-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8292A5;
+}
+
+/* Pillar card refinement */
+.cp-pillar {
+  background: #FFFFFF;
+  border: 1px solid rgba(32, 36, 42, 0.07);
+  border-radius: 18px;
+  padding: 24px;
+  transition: box-shadow 0.22s ease, transform 0.22s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cp-pillar:hover {
+  box-shadow: 0 12px 32px rgba(32, 36, 42, 0.09);
+  transform: translateY(-2px);
+}
+.cp-pillar-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #c81e1e;
+  font-variant-numeric: tabular-nums;
+}
+.cp-pillar-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #20242A;
+  line-height: 1.3;
+}
+.cp-pillar-desc {
+  font-size: 13.5px;
+  color: #5B6978;
+  line-height: 1.6;
+}
+
+/* FAQ refinement */
+.cp-faq-wrap {
+  margin-top: 56px;
+}
+.cp-faq-panel-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8292A5;
+  margin-bottom: 14px;
+}
+
+/* ==========================================================================
+   VDP — Gallery swipe indicator (mobile hint)
+   ========================================================================== */
+.vdp-swipe-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
+  animation: hint-fade 2.4s ease 1.2s both;
+}
+@keyframes hint-fade {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(4px); }
+  20%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+  80%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .vdp-swipe-hint { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vdp-swipe-hint { animation: none; opacity: 0; }
+}
+
+/* ==========================================================================
+   QUICK SEARCH BAR — Responsive micro-fixes
+   ========================================================================== */
+@media (max-width: 480px) {
+  .qs-form {
+    padding: 14px 16px 16px;
+    gap: 10px;
+  }
+  .qs-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .qs-field:last-of-type {
+    grid-column: 1 / -1;
+  }
+  .qs-label {
+    font-size: 10px;
+  }
+  .qs-select {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+}
+
+/* ==========================================================================
+   SCROLL REVEAL — Fallback for no-JS
+   ========================================================================== */
+.no-js .reveal {
+  opacity: 1;
+  transform: none;
+}
+

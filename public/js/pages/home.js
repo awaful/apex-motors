@@ -7,6 +7,7 @@
 import { apiFetch, formatPrice, formatMileage, getStatusLabel, getSettings, showToast } from '../app.js';
 import { initHeroCarousel } from '../heroCarousel.js';
 import { icons } from '../icons.js';
+import { brandLogos } from '../brandLogos.js';
 import { getFavorites, isFavorite, toggleFavorite, getCompareList, isCompared, toggleCompare, setCompareList } from '../userPrefs.js';
 
 const localIcons = {
@@ -340,7 +341,7 @@ function brandsHTML(allVehicles = []) {
       ${brands.map((b, idx) => `
         <button type="button" class="brand-tile" data-brand="${b.name}" role="listitem" aria-pressed="false" style="--stagger:${idx};">
           <div class="brand-tile-top">
-            <span class="brand-monogram tabular">${b.code}</span>
+            <span class="brand-logo">${brandLogos[b.name] || `<span class="brand-monogram tabular">${b.code}</span>`}</span>
             <span class="brand-arrow" aria-hidden="true">${icons.arrowRight(13)}</span>
           </div>
           <div class="brand-tile-bottom">

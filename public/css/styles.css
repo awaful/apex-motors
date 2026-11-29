@@ -4823,3 +4823,25 @@ textarea.field-control {
     transition: none !important;
   }
 }
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 30px;
+  color: #E2E8F0;
+  transition: color 0.22s ease, transform 0.22s ease;
+}
+.brand-logo svg {
+  height: 28px;
+  width: auto;
+  max-width: 72px;
+  display: block;
+}
+.brand-tile:hover .brand-logo {
+  color: #FFFFFF;
+  transform: scale(1.04);
+}
+.brand-tile.is-active .brand-logo {
+  color: #20242A;
+}

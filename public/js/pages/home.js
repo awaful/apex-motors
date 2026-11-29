@@ -10,7 +10,8 @@ import { icons } from '../icons.js';
 
 const localIcons = {
   car: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
-  tag: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>`
+  tag: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>`,
+  camera: (s = 12) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`
 };
 
 export async function renderHome() {
@@ -555,56 +556,98 @@ function inventarioSectionHTML(allVehicles) {
 </section>`;
 }
 
-function catalogCardHTML(v) {
+function catalogCardHTML(v, unitNum = 1) {
   const img = v.images?.[0]?.image_url || '';
+  const photoCount = v.images?.length || 0;
   const statusLabel = getStatusLabel(v.status);
   const isSold = v.status === 'sold';
   const s = getSettings();
   const waMsg = encodeURIComponent(`Hola, estoy interesado en el ${v.year} ${v.brand} ${v.model} ${v.version || ''}. ¿Podrían darme más información?`);
+  const unitCode = `AM-${String(unitNum).padStart(2, '0')}`;
+  const estPrincipal = Number(v.price || 0) * 0.8;
+  const estRate = 0.01;
+  const estMonthly = Math.ceil(estPrincipal * (estRate * Math.pow(1 + estRate, 60)) / (Math.pow(1 + estRate, 60) - 1));
 
   return `
-<article class="inv-card reveal" role="listitem">
-  <a href="/inventario/${v.slug}" class="inv-card-media" data-nav-to="/inventario/${v.slug}">
+<article class="apex-vmod reveal" role="listitem">
+  <a href="/inventario/${v.slug}" class="apex-vmod-stage" data-nav-to="/inventario/${v.slug}" style="--stage-tint:${v.hero_color || '#1f2937'};">
+    <div class="apex-vmod-ambient" aria-hidden="true"></div>
     ${img
-      ? `<img src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">`
-      : `<div style="height:100%;display:grid;place-items:center;color:var(--text-muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;">Fotografía pendiente</div>`
+      ? `<img class="apex-vmod-img" src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">`
+      : `<div class="apex-vmod-empty">Fotografía pendiente</div>`
     }
-    ${v.featured ? `<span class="inv-card-featured">Selección</span>` : ''}
-    <span class="inv-card-status inv-card-status--${v.status}">
-      <span class="inv-status-dot" aria-hidden="true"></span>
-      ${statusLabel}
-    </span>
+    <div class="apex-vmod-scrim" aria-hidden="true"></div>
+
+    <div class="apex-vmod-hud">
+      <div class="apex-vmod-hud-left">
+        <span class="apex-vmod-code tabular">${unitCode}</span>
+        <span class="apex-vmod-sep" aria-hidden="true"></span>
+        <span class="apex-vmod-cat">${v.body_type || 'Showroom'}</span>
+      </div>
+      <div class="apex-vmod-hud-right">
+        ${photoCount > 1 ? `<span class="apex-vmod-photos tabular" title="${photoCount} fotografías">${localIcons.camera(12)} ${photoCount}</span>` : ''}
+        <span class="apex-vmod-status apex-vmod-status--${v.status}">
+          <span class="apex-vmod-status-dot" aria-hidden="true"></span>
+          ${statusLabel}
+        </span>
+      </div>
+    </div>
+
+    <div class="apex-vmod-identity">
+      <div class="apex-vmod-brand-row">
+        <span class="apex-vmod-red-rule" aria-hidden="true"></span>
+        <span class="apex-vmod-brand">${v.brand}</span>
+      </div>
+      <h3 class="apex-vmod-model">${v.model}</h3>
+      <p class="apex-vmod-version">${v.version || v.body_type}</p>
+    </div>
   </a>
 
-  <div class="inv-card-body">
-    <div class="inv-card-head">
-      <div style="min-width:0;">
-        <p class="inv-card-eyebrow">${v.brand} · ${v.year}</p>
-        <h3 class="inv-card-title">
-          <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}">${v.model}</a>
-        </h3>
-        <p class="inv-card-version">${v.version || v.body_type}</p>
+  <div class="apex-vmod-telemetry tabular" aria-label="Especificaciones técnicas">
+    <div class="apex-vmod-spec">
+      <span class="apex-vmod-spec-label">${icons.calendar(12)} Año</span>
+      <strong class="apex-vmod-spec-val">${v.year}</strong>
+    </div>
+    <div class="apex-vmod-spec">
+      <span class="apex-vmod-spec-label">${icons.gauge(12)} Recorrido</span>
+      <strong class="apex-vmod-spec-val">${formatMileage(v.mileage)}</strong>
+    </div>
+    <div class="apex-vmod-spec">
+      <span class="apex-vmod-spec-label">${icons.cog(12)} Caja</span>
+      <strong class="apex-vmod-spec-val">${v.transmission.split(' ')[0]}</strong>
+    </div>
+    <div class="apex-vmod-spec">
+      <span class="apex-vmod-spec-label">${icons.fuel(12)} Energía</span>
+      <strong class="apex-vmod-spec-val">${v.fuel_type}</strong>
+    </div>
+    <div class="apex-vmod-spec apex-vmod-spec--engine">
+      <span class="apex-vmod-spec-label">${icons.zap(12)} Motor</span>
+      <strong class="apex-vmod-spec-val">${v.engine || 'N/D'}</strong>
+    </div>
+  </div>
+
+  <div class="apex-vmod-footer">
+    <div class="apex-vmod-price-zone">
+      <span class="apex-vmod-price-kicker">Precio de Showroom</span>
+      <div class="apex-vmod-price-row tabular">
+        <span class="apex-vmod-currency">USD</span>
+        <strong class="apex-vmod-price">$${Number(v.price).toLocaleString('en-US')}</strong>
       </div>
-      <div class="inv-card-price-wrap">
-        <span class="inv-card-price tabular">${formatPrice(v.price)}</span>
-        <span class="inv-card-price-line" aria-hidden="true"></span>
-      </div>
+      ${!isSold && v.price > 0
+        ? `<p class="apex-vmod-finance tabular">Cuota est. desde <span>USD $${estMonthly.toLocaleString('en-US')}/mes</span></p>`
+        : `<p class="apex-vmod-finance">Unidad no disponible</p>`}
     </div>
 
-    <div class="inv-card-specs tabular">
-      <span class="inv-card-spec">${icons.gauge(13)} ${formatMileage(v.mileage)}</span>
-      <span class="inv-card-spec">${icons.cog(13)} ${v.transmission.split(' ')[0]}</span>
-      <span class="inv-card-spec">${icons.fuel(13)} ${v.fuel_type}</span>
-    </div>
-
-    <div class="inv-card-footer">
-      <a href="/inventario/${v.slug}" class="inv-card-explore" data-nav-to="/inventario/${v.slug}">
-        Explorar unidad ${icons.arrowRight(14)}
+    <div class="apex-vmod-actions">
+      <a href="/inventario/${v.slug}" class="apex-vmod-cta" data-nav-to="/inventario/${v.slug}">
+        <span>Explorar</span>
+        ${icons.arrowRight(14)}
       </a>
       ${!isSold ? `
-        <a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="inv-card-wa" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">
-          ${icons.whatsapp(13)} Consultar
-        </a>` : `<span style="font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;">Vendida</span>`}
+        <a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="apex-vmod-wa" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">
+          ${icons.whatsapp(14)}
+          <span>Consultar</span>
+        </a>` : ''}
     </div>
   </div>
 </article>`;
@@ -697,7 +740,7 @@ function wireInventorySection(root, allVehicles) {
     if (empty) empty.style.display = total === 0 ? 'block' : 'none';
     grid.style.display = total === 0 ? 'none' : 'grid';
 
-    grid.innerHTML = page.map(v => catalogCardHTML(v)).join('');
+    grid.innerHTML = page.map((v, i) => catalogCardHTML(v, (currentPage - 1) * PAGE_SIZE + i + 1)).join('');
 
     if (pagination) {
       pagination.innerHTML = '';

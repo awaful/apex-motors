@@ -2,9 +2,9 @@
  * Apex Motors — SPA Router + Application Shell
  */
 
-import { renderHome } from './pages/home.js?v=20261203';
+import { renderHome } from './pages/home.js?v=20261204';
 import { renderInventario } from './pages/inventario.js';
-import { renderVehicleDetail } from './pages/vehicleDetail.js';
+import { renderVehicleDetail } from './pages/vehicleDetail.js?v=20261204';
 import { renderFinanciamiento } from './pages/financiamiento.js';
 import { renderNosotros } from './pages/nosotros.js';
 import { renderContacto } from './pages/contacto.js';
@@ -222,7 +222,8 @@ async function navigate(rawPath, pushState = true) {
   if (pushState) window.history.pushState({}, '', rawPath);
 
   if (isHomeRoute && document.getElementById('inicio')) {
-    document.getElementById('site-nav')?.classList.remove('solid');
+    const nav = document.getElementById('site-nav');
+    nav?.classList.remove('solid', 'site-nav--light');
     scrollToSection(targetSection || 'inicio');
     return;
   }
@@ -237,8 +238,11 @@ async function navigate(rawPath, pushState = true) {
     setActiveNavScroll(targetSection || 'inicio');
   }
 
-  // Nav solid on non-home
-  document.getElementById('site-nav')?.classList.toggle('solid', !isHomeRoute);
+  // Nav solid / light variant on non-home (Admin stays dark, VDP gets light)
+  const siteNav = document.getElementById('site-nav');
+  const isAdmin = path.startsWith('/admin');
+  siteNav?.classList.toggle('solid', !isHomeRoute && isAdmin);
+  siteNav?.classList.toggle('site-nav--light', !isHomeRoute && !isAdmin);
 
   // Show loading
   appRoot.innerHTML = `<div class="page-loading"><div class="spinner"></div></div>`;

@@ -32,7 +32,7 @@ export async function renderHome() {
   root.innerHTML =
     heroHTML(heroSlides) +
     quickSearchHTML() +
-    brandsHTML() +
+    brandsHTML(allVehicles) +
     inventarioSectionHTML(allVehicles) +
     comparadorSectionHTML() +
     statsHTML() +
@@ -112,14 +112,45 @@ function wireVehicleCards(root) {
 }
 
 function wireBrandFilter(root, invCtrl) {
-  root.querySelectorAll('.brand-btn').forEach(btn => {
+  const brandBtns = [...root.querySelectorAll('.brand-tile')];
+  const resetBtn = root.querySelector('#brands-reset-btn');
+  const brandSelect = document.getElementById('f-brand-home');
+
+  function syncActiveBrand(activeBrand) {
+    brandBtns.forEach(b => {
+      const on = activeBrand && b.dataset.brand === activeBrand;
+      b.classList.toggle('is-active', Boolean(on));
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (resetBtn) {
+      const isAll = !activeBrand || activeBrand === 'all';
+      resetBtn.classList.toggle('is-active', isAll);
+      resetBtn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+    }
+  }
+
+  brandBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      const brandEl = document.getElementById('f-brand-home');
+      const chosen = btn.dataset.brand;
+      const alreadyActive = brandSelect && brandSelect.value === chosen;
       invCtrl.clearFilters(false);
-      if (brandEl) brandEl.value = btn.dataset.brand;
+      if (brandSelect) brandSelect.value = alreadyActive ? 'all' : chosen;
       invCtrl.applyFilters();
+      syncActiveBrand(alreadyActive ? 'all' : chosen);
       document.getElementById('inventario')?.scrollIntoView({ behavior: 'smooth' });
     });
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    invCtrl.clearFilters(false);
+    if (brandSelect) brandSelect.value = 'all';
+    invCtrl.applyFilters();
+    syncActiveBrand('all');
+    document.getElementById('inventario')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  brandSelect?.addEventListener('change', () => {
+    syncActiveBrand(brandSelect.value);
   });
 }
 
@@ -261,34 +292,61 @@ function quickSearchHTML() {
 </section>`;
 }
 
-function brandsHTML() {
-  const brands = [
-    { name: 'Mercedes-Benz', code: 'MB' },
-    { name: 'BMW', code: 'BMW' },
-    { name: 'Porsche', code: 'POR' },
-    { name: 'Land Rover', code: 'JLR' },
-    { name: 'Audi', code: 'AUD' },
-    { name: 'Toyota', code: 'TYT' },
-    { name: 'Lexus', code: 'LEX' },
-    { name: 'Ford', code: 'FRD' },
-  ];
+function brandsHTML(allVehicles = []) {
+  const codeMap = {
+    'Mercedes-Benz': 'MB',
+    'BMW': 'BMW',
+    'Porsche': 'POR',
+    'Land Rover': 'JLR',
+    'Audi': 'AUD',
+    'Toyota': 'TYT',
+    'Lexus': 'LEX',
+    'Ford': 'FRD',
+    'Honda': 'HND',
+    'Hyundai': 'HYU'
+  };
+
+  const counts = new Map();
+  for (const v of allVehicles) {
+    if (!v.brand) continue;
+    counts.set(v.brand, (counts.get(v.brand) || 0) + 1);
+  }
+
+  const brands = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({
+      name,
+      count,
+      code: codeMap[name] || name.slice(0, 3).toUpperCase()
+    }));
+
+  if (!brands.length) return '';
+
   return `
-<section style="background:var(--bg-gallery);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
-  <div class="page-section" style="padding-top:64px;padding-bottom:64px;">
-    <div class="section-header reveal" style="margin-bottom:32px;">
+<section class="brands-band" aria-label="Explorar por marca">
+  <div class="brands-container">
+    <div class="brands-head reveal">
       <div>
-        <span class="eyebrow">Fabricantes</span>
-        <h2 class="section-title">Explorar por marca</h2>
+        <span class="brands-eyebrow">Fabricantes en Showroom</span>
+        <h2 class="brands-title">Explorar por marca</h2>
       </div>
+      <button type="button" id="brands-reset-btn" class="brands-all-btn is-active" aria-pressed="true">
+        <span>Todas las marcas</span>
+        <span class="brands-all-count tabular">${allVehicles.length}</span>
+      </button>
     </div>
-    <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle);" role="list">
-      ${brands.map(b => `
-        <button class="brand-btn" data-brand="${b.name}" role="listitem"
-          style="background:var(--bg-void);padding:26px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;transition:background-color .2s ease;text-align:left;"
-          onmouseover="this.style.backgroundColor='var(--bg-elevated)'"
-          onmouseout="this.style.backgroundColor='var(--bg-void)'">
-          <span style="font-size:10px;font-weight:600;letter-spacing:.18em;color:var(--accent-warm);">${b.code}</span>
-          <span style="font-family:var(--font-display);font-size:15px;font-weight:500;color:#fff;">${b.name}</span>
+
+    <div class="brands-grid reveal" role="list">
+      ${brands.map((b, idx) => `
+        <button type="button" class="brand-tile" data-brand="${b.name}" role="listitem" aria-pressed="false" style="--stagger:${idx};">
+          <div class="brand-tile-top">
+            <span class="brand-monogram tabular">${b.code}</span>
+            <span class="brand-arrow" aria-hidden="true">${icons.arrowRight(13)}</span>
+          </div>
+          <div class="brand-tile-bottom">
+            <span class="brand-name">${b.name}</span>
+            <span class="brand-count tabular">${b.count} ${b.count === 1 ? 'unidad' : 'unidades'}</span>
+          </div>
         </button>`).join('')}
     </div>
   </div>

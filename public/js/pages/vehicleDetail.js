@@ -91,6 +91,7 @@ function detailHTML(v, related) {
               <span class="vcard-status-dot" aria-hidden="true"></span>${statusLabel}
             </span>
             ${img ? `<span class="vdp-zoom-pill" aria-hidden="true">${icons.maximize(13)} Ampliar</span>` : ''}
+            ${images.length > 1 ? `<span class="vdp-swipe-hint" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Desliza para navegar</span>` : ''}
           </div>
 
           ${images.length > 1 ? `
@@ -328,12 +329,19 @@ function wireDetail(root, vehicle) {
   thumbs.forEach(t => t.addEventListener('click', () => setImage(Number(t.dataset.idx))));
 
   let touchX = null;
-  galleryMain?.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  let touchY = null;
+  galleryMain?.addEventListener('touchstart', (e) => {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
   galleryMain?.addEventListener('touchend', (e) => {
     if (touchX === null || images.length < 2) return;
     const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - (touchY ?? 0);
     touchX = null;
-    if (Math.abs(dx) > 40) {
+    touchY = null;
+    // Only trigger swipe when horizontal motion clearly dominates (not a vertical scroll)
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       setImage(dx < 0 ? (currentImageIdx + 1) % images.length : (currentImageIdx - 1 + images.length) % images.length);
     }
   });

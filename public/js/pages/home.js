@@ -26,13 +26,11 @@ export async function renderHome() {
 
   const featuredVehicles = allVehicles.filter(v => v.featured);
   const heroSlides = (featuredVehicles.length >= 3 ? featuredVehicles : allVehicles).slice(0, 6);
-  const featuredCards = (featuredVehicles.length >= 3 ? featuredVehicles : allVehicles).slice(0, 6);
   const settings = getSettings();
 
   root.innerHTML =
     heroHTML(heroSlides) +
     quickSearchHTML() +
-    featuredHTML(featuredCards) +
     brandsHTML() +
     inventarioSectionHTML(allVehicles) +
     statsHTML() +
@@ -249,67 +247,6 @@ function quickSearchHTML() {
       </button>
     </div>
   </form>
-</section>`;
-}
-
-function editorialUnitHTML(v) {
-  const img = v.images?.[0]?.image_url || '';
-  const statusLabel = getStatusLabel(v.status);
-  const s = getSettings();
-  const isSold = v.status === 'sold';
-  const waMsg = encodeURIComponent(`Hola, estoy interesado en el ${v.year} ${v.brand} ${v.model} ${v.version || ''}. ¿Podrían darme más información?`);
-
-  return `
-<article class="unit-tile reveal" role="listitem">
-  <a href="/inventario/${v.slug}" class="unit-media" data-nav-to="/inventario/${v.slug}">
-    ${img ? `<img src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">` : `<div style="height:100%;display:grid;place-items:center;color:var(--text-muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase;">Fotografía pendiente</div>`}
-    <div class="unit-media-overlay">
-      <span class="status-badge status-${v.status}"><span class="status-dot"></span>${statusLabel}</span>
-    </div>
-  </a>
-  <div class="unit-content">
-    <div class="unit-head">
-      <div>
-        <p class="unit-brand">${v.brand} · ${v.year}</p>
-        <h3 class="unit-title"><a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}">${v.model}</a></h3>
-        <p class="unit-version">${v.version || v.body_type}</p>
-      </div>
-      <p class="unit-price tabular">${formatPrice(v.price)}</p>
-    </div>
-    <div class="unit-specs-strip tabular">
-      <span class="unit-spec-chip">${icons.gauge(14)} ${formatMileage(v.mileage)}</span>
-      <span class="unit-spec-chip">${icons.cog(14)} ${v.transmission.split(' ')[0]}</span>
-      <span class="unit-spec-chip">${icons.fuel(14)} ${v.fuel_type}</span>
-    </div>
-    <div class="unit-actions">
-      <a href="/inventario/${v.slug}" class="btn-ghost-link" data-nav-to="/inventario/${v.slug}">
-        Explorar unidad ${icons.arrowRight(14)}
-      </a>
-      ${!isSold ? `<a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="unit-wa-btn" aria-label="Consultar por WhatsApp">${icons.whatsapp(14)} Consultar</a>` : ''}
-    </div>
-  </div>
-</article>`;
-}
-
-function featuredHTML(vehicles) {
-  if (!vehicles.length) return '';
-  return `
-<section style="background:var(--bg-void);">
-  <div class="page-section">
-    <div class="section-header reveal">
-      <div>
-        <span class="eyebrow">Curaduría del Showroom</span>
-        <h2 class="section-title">Unidades Destacadas</h2>
-        <p class="section-lead" style="margin-top:10px;">Selección privada de vehículos inspeccionados bajo estándares de fabricante.</p>
-      </div>
-      <a href="#inventario" class="btn-ghost-link" data-scroll="inventario">
-        Ver colección completa ${icons.arrowRight(14)}
-      </a>
-    </div>
-    <div class="editorial-grid" role="list" aria-label="Unidades destacadas">
-      ${vehicles.slice(0, 4).map(editorialUnitHTML).join('')}
-    </div>
-  </div>
 </section>`;
 }
 

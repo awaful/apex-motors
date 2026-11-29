@@ -117,7 +117,7 @@ function initNav() {
   updateWALinks();
 
   // Drawer links
-  drawer?.querySelectorAll('[data-route]').forEach(a => {
+  drawer?.querySelectorAll('a[data-route], a[data-scroll]').forEach(a => {
     a.addEventListener('click', () => closeDrawer());
   });
 }
@@ -155,29 +155,90 @@ function initLightbox() {
 
 // ── SPA Router ────────────────────────────────────────────────────────────────
 let currentCleanup = null;
+let scrollSpyObserver = null;
 const appRoot = document.getElementById('app-root');
+
+const SECTION_ROUTES = {
+  '/inventario': 'inventario',
+  '/financiamiento': 'financiamiento',
+  '/nosotros': 'nosotros',
+  '/contacto': 'contacto'
+};
+
+function setActiveNavScroll(sectionId) {
+  document.querySelectorAll('.nav-link, .mobile-drawer-links a').forEach(a => {
+    const s = a.dataset.scroll;
+    a.classList.toggle('active', s === sectionId);
+  });
+}
+
+function initScrollSpy() {
+  if (scrollSpyObserver) scrollSpyObserver.disconnect();
+  if (!window.IntersectionObserver) return;
+  const ids = ['inicio', 'inventario', 'financiamiento', 'nosotros', 'contacto'];
+  const sections = ids.map(id => document.getElementById(id)).filter(Boolean);
+  if (!sections.length) return;
+
+  scrollSpyObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        setActiveNavScroll(e.target.id);
+      }
+    }
+  }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+
+  sections.forEach(sec => scrollSpyObserver.observe(sec));
+}
+
+function scrollToSection(sectionId, behavior = 'smooth') {
+  if (sectionId === 'inicio' || !sectionId) {
+    window.scrollTo({ top: 0, behavior });
+    setActiveNavScroll('inicio');
+    return;
+  }
+  const el = document.getElementById(sectionId);
+  if (el) {
+    el.scrollIntoView({ behavior });
+    setActiveNavScroll(sectionId);
+  }
+}
 
 const ROUTES = [
   { pattern: /^\/admin(\/.*)?$/, render: renderAdmin },
   { pattern: /^\/inventario\/([^/]+)$/, render: (m) => renderVehicleDetail(m[1]) },
-  { pattern: /^\/inventario\/?$/, render: () => renderInventario() },
-  { pattern: /^\/financiamiento\/?$/, render: () => renderFinanciamiento() },
-  { pattern: /^\/nosotros\/?$/, render: () => renderNosotros() },
-  { pattern: /^\/contacto\/?$/, render: () => renderContacto() },
+  { pattern: /^\/(inventario|financiamiento|nosotros|contacto)\/?$/, render: () => renderHome() },
   { pattern: /^\/$/, render: () => renderHome() },
 ];
 
-async function navigate(path, pushState = true) {
-  if (pushState) window.history.pushState({}, '', path);
+async function navigate(rawPath, pushState = true) {
+  const url = new URL(rawPath, location.origin);
+  const path = url.pathname;
+  const hash = url.hash ? url.hash.slice(1) : '';
+  const normalizedPath = path.replace(/\/$/, '') || '/';
+  const sectionFromPath = SECTION_ROUTES[normalizedPath];
+  const targetSection = hash || sectionFromPath || '';
+  const isHomeRoute = normalizedPath === '/' || Boolean(sectionFromPath);
 
-  // Update active nav link
-  document.querySelectorAll('.nav-link, .mobile-drawer-links a').forEach(a => {
-    const route = a.dataset.route;
-    a.classList.toggle('active', route && (path === route || (route !== '/' && path.startsWith(route))));
-  });
+  if (pushState) window.history.pushState({}, '', rawPath);
+
+  if (isHomeRoute && document.getElementById('inicio')) {
+    document.getElementById('site-nav')?.classList.remove('solid');
+    scrollToSection(targetSection || 'inicio');
+    return;
+  }
+
+  // Update active nav link for non-home routes
+  if (!isHomeRoute) {
+    if (scrollSpyObserver) scrollSpyObserver.disconnect();
+    document.querySelectorAll('.nav-link, .mobile-drawer-links a').forEach(a => {
+      a.classList.remove('active');
+    });
+  } else {
+    setActiveNavScroll(targetSection || 'inicio');
+  }
 
   // Nav solid on non-home
-  document.getElementById('site-nav')?.classList.toggle('solid', path !== '/');
+  document.getElementById('site-nav')?.classList.toggle('solid', !isHomeRoute);
 
   // Show loading
   appRoot.innerHTML = `<div class="page-loading"><div class="spinner"></div></div>`;
@@ -189,7 +250,16 @@ async function navigate(path, pushState = true) {
     if (m) {
       const cleanup = await render(m);
       currentCleanup = cleanup || null;
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (isHomeRoute) {
+        initScrollSpy();
+        if (targetSection) {
+          setTimeout(() => scrollToSection(targetSection, 'smooth'), 120);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
       initReveal();
       return;
     }
@@ -210,15 +280,39 @@ async function navigate(path, pushState = true) {
 
 // Intercept all in-app links
 document.addEventListener('click', (e) => {
+  const scrollTrigger = e.target.closest('[data-scroll]');
+  if (scrollTrigger) {
+    e.preventDefault();
+    const sec = scrollTrigger.dataset.scroll;
+    if (document.getElementById('inicio')) {
+      window.history.pushState({}, '', sec === 'inicio' ? '/' : `/#${sec}`);
+      scrollToSection(sec);
+    } else {
+      navigate(sec === 'inicio' ? '/' : `/#${sec}`);
+    }
+    return;
+  }
+
   const a = e.target.closest('a[href]');
   if (!a) return;
   const href = a.getAttribute('href');
   if (!href || href.startsWith('http') || href.startsWith('//') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('https://wa.me') || href === '#' || a.target === '_blank') return;
+  if (href.startsWith('#')) {
+    e.preventDefault();
+    const sec = href.slice(1);
+    if (document.getElementById('inicio')) {
+      window.history.pushState({}, '', `/#${sec}`);
+      scrollToSection(sec);
+    } else {
+      navigate(`/#${sec}`);
+    }
+    return;
+  }
   e.preventDefault();
   navigate(href);
 });
 
-window.addEventListener('popstate', () => navigate(location.pathname, false));
+window.addEventListener('popstate', () => navigate(location.pathname + location.search + location.hash, false));
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 async function boot() {
@@ -228,7 +322,7 @@ async function boot() {
     const cfg = await apiFetch('/api/config');
     if (cfg.settings) siteSettings = { ...siteSettings, ...cfg.settings };
   } catch {}
-  navigate(location.pathname, false);
+  navigate(location.pathname + location.search + location.hash, false);
 }
 
 boot();

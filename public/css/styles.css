@@ -3350,6 +3350,8 @@ textarea.field-control {
   position: relative;
   z-index: 2;
   padding: 28px 0 52px;
+  background: transparent;
+  border-bottom: none;
 }
 
 .vdp-breadcrumb {

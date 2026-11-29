@@ -1420,19 +1420,22 @@ textarea.field-control {
    Scoped exclusively to .inv-* classes (zero impact on other pages)
    ========================================================================== */
 .inv-page {
-  background: #070709;
+  background: transparent;
   color: var(--text-primary);
-  min-height: 100vh;
 }
 
-/* ── Restrained Editorial Header ──────────────────────────────────────────── */
+.inv-section {
+  background: transparent;
+  padding: 72px 0 80px;
+  position: relative;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  scroll-margin-top: 72px;
+}
+
 .inv-header {
   position: relative;
-  padding: 112px 0 36px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background:
-    radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255, 255, 255, 0.035) 0%, transparent 70%),
-    linear-gradient(180deg, #0d0d11 0%, #070709 100%);
+  padding: 0 0 28px;
+  background: transparent;
 }
 
 .inv-hero-header {
@@ -1772,8 +1775,10 @@ textarea.field-control {
 }
 
 .inv-filter-bar {
-  background: rgba(18, 18, 22, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   display: grid;
   grid-template-columns: 1.55fr repeat(5, minmax(0, 1fr)) auto;
@@ -1884,8 +1889,10 @@ textarea.field-control {
   display: none;
   margin-top: 10px;
   padding: 16px 18px;
-  background: rgba(18, 18, 22, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 12px;
@@ -1952,22 +1959,25 @@ textarea.field-control {
 .inv-card {
   display: flex;
   flex-direction: column;
-  background: #121215;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 10px;
   overflow: hidden;
-  transition: border-color 0.3s ease, transform 0.35s var(--ease-out-expo);
+  transition: border-color 0.3s ease, background 0.3s ease, transform 0.35s var(--ease-out-expo);
 }
 
 .inv-card:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.24);
   transform: translateY(-3px);
 }
 
 .inv-card-media {
   position: relative;
   aspect-ratio: 16 / 10;
-  background: #0c0c0f;
+  background: transparent;
   overflow: hidden;
 }
 

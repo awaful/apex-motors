@@ -7,6 +7,7 @@
 import { apiFetch, formatPrice, formatMileage, getStatusLabel, getSettings, showToast, openLightbox } from '../app.js';
 import { icons } from '../icons.js';
 import { footerHTML, catalogCardHTML } from './home.js';
+import { isFavorite, toggleFavorite, isCompared, toggleCompare } from '../userPrefs.js';
 
 let currentImageIdx = 0;
 let images = [];
@@ -135,7 +136,15 @@ function detailHTML(v, related) {
               <a href="tel:${s.phone}" class="cp-btn-secondary">${icons.phone(15)} Llamar</a>
               <button type="button" class="cp-btn-secondary" id="btn-visit">${icons.calendar(15)} Agendar visita</button>
             </div>
-            <button type="button" class="vdp-share-btn" id="btn-share">${icons.share(14)} Compartir ficha</button>
+            <div class="vdp-utility-row">
+              <button type="button" class="vdp-share-btn${isFavorite(v.id) ? ' is-active' : ''}" id="btn-vdp-fav" aria-pressed="${isFavorite(v.id) ? 'true' : 'false'}">
+                ${icons.heart(14)} <span>${isFavorite(v.id) ? 'En favoritos' : 'Guardar'}</span>
+              </button>
+              <button type="button" class="vdp-share-btn${isCompared(v.id) ? ' is-active' : ''}" id="btn-vdp-cmp" aria-pressed="${isCompared(v.id) ? 'true' : 'false'}">
+                ${icons.compare(14)} <span>${isCompared(v.id) ? 'En comparador' : 'Comparar'}</span>
+              </button>
+              <button type="button" class="vdp-share-btn" id="btn-share">${icons.share(14)} Compartir</button>
+            </div>
           </div>`}
         </aside>
       </div>
@@ -186,8 +195,11 @@ function detailHTML(v, related) {
               <input type="number" id="calc-price" class="cp-input tabular" value="${v.price}" min="0" step="1000">
             </div>
             <div class="cp-field">
-              <label class="cp-label" for="calc-down">Inicial disponible (USD)</label>
-              <input type="number" id="calc-down" class="cp-input tabular" value="${Math.round(v.price * 0.2)}" min="0" step="1000">
+              <div class="cp-slider-head">
+                <label class="cp-label" for="calc-down-slider">Inicial (%)</label>
+                <span class="cp-slider-readout cp-slider-readout--dark tabular"><strong id="calc-down-pct">20%</strong> · <span id="calc-down-amt">${formatPrice(Math.round(v.price * 0.2))}</span></span>
+              </div>
+              <input type="range" id="calc-down-slider" class="cp-range cp-range--light" min="10" max="70" step="5" value="20">
             </div>
             <div class="cp-field-row">
               <div class="cp-field">
@@ -216,6 +228,10 @@ function detailHTML(v, related) {
               <small>Capital a financiar</small>
               <strong class="tabular" id="calc-financed">—</strong>
             </div>
+          </div>
+          <div class="cp-bar-track cp-bar-track--light" aria-hidden="true">
+            <div class="cp-bar-seg cp-bar-seg--down" id="calc-bar-down" style="width:20%;"></div>
+            <div class="cp-bar-seg cp-bar-seg--principal-light" id="calc-bar-prin" style="width:80%;"></div>
           </div>
         </div>
 
@@ -334,23 +350,58 @@ function wireDetail(root, vehicle) {
   document.addEventListener('keydown', kbHandler);
 
   function calc() {
-    const price = Number(document.getElementById('calc-price')?.value || 0);
-    const down = Number(document.getElementById('calc-down')?.value || 0);
+    const price = Math.max(0, Number(document.getElementById('calc-price')?.value || 0));
+    const pct = Number(document.getElementById('calc-down-slider')?.value || 20);
+    const down = Math.round(price * (pct / 100));
     const months = Number(document.getElementById('calc-months')?.value || 48);
     const rate = Number(document.getElementById('calc-rate')?.value || 12) / 100 / 12;
     const principal = Math.max(0, price - down);
     const monthly = rate > 0
       ? principal * (rate * Math.pow(1 + rate, months)) / (Math.pow(1 + rate, months) - 1)
-      : principal / months;
+      : (months > 0 ? principal / months : 0);
     const mEl = document.getElementById('calc-monthly');
     const fEl = document.getElementById('calc-financed');
+    const pctEl = document.getElementById('calc-down-pct');
+    const amtEl = document.getElementById('calc-down-amt');
+    const bDown = document.getElementById('calc-bar-down');
+    const bPrin = document.getElementById('calc-bar-prin');
     if (mEl) mEl.textContent = `USD $${Math.ceil(monthly).toLocaleString('en-US')}`;
     if (fEl) fEl.textContent = formatPrice(principal);
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (amtEl) amtEl.textContent = formatPrice(down);
+    if (bDown && bPrin && price > 0) {
+      bDown.style.width = `${pct}%`;
+      bPrin.style.width = `${100 - pct}%`;
+    }
   }
-  ['calc-price', 'calc-down', 'calc-months', 'calc-rate'].forEach(id => {
+  ['calc-price', 'calc-down-slider', 'calc-months', 'calc-rate'].forEach(id => {
     document.getElementById(id)?.addEventListener('input', calc);
   });
   calc();
+
+  root.querySelector('#btn-vdp-fav')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const added = toggleFavorite(vehicle.id);
+    btn.classList.toggle('is-active', added);
+    btn.setAttribute('aria-pressed', added ? 'true' : 'false');
+    const span = btn.querySelector('span');
+    if (span) span.textContent = added ? 'En favoritos' : 'Guardar';
+    showToast(added ? 'Guardado en favoritos' : 'Eliminado de favoritos');
+  });
+
+  root.querySelector('#btn-vdp-cmp')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const res = toggleCompare(vehicle.id);
+    if (res.full) {
+      showToast('Puedes comparar hasta 3 vehículos a la vez');
+      return;
+    }
+    btn.classList.toggle('is-active', res.added);
+    btn.setAttribute('aria-pressed', res.added ? 'true' : 'false');
+    const span = btn.querySelector('span');
+    if (span) span.textContent = res.added ? 'En comparador' : 'Comparar';
+    showToast(res.added ? 'Añadido al comparador' : 'Quitado del comparador');
+  });
 
   root.querySelector('#btn-visit')?.addEventListener('click', () => {
     const box = root.querySelector('#inquiry-form-box');

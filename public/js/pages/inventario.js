@@ -1,5 +1,6 @@
 /**
- * INVENTARIO PAGE — Editorial Collection Header, Architectural Filter Bar & Asymmetric Showcase
+ * INVENTARIO PAGE — Architectural Header, Sleek Filter Bar & 3-Column Luxury Cards
+ * Preserves full focus on the homepage hero while elevating the inventory showroom.
  * Zero emojis anywhere.
  */
 import { apiFetch, formatPrice, formatMileage, getStatusLabel, getSettings } from '../app.js';
@@ -10,6 +11,12 @@ const PAGE_SIZE = 9;
 let allVehicles = [];
 let filtered = [];
 let currentPage = 1;
+
+// Local SVG icons for filter bar (keeps icons.js untouched)
+const localIcons = {
+  car: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
+  tag: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>`
+};
 
 export async function renderInventario() {
   const root = document.getElementById('app-root');
@@ -26,10 +33,10 @@ export async function renderInventario() {
     return;
   }
 
-  const params = new URLSearchParams(location.search);
   currentPage = 1;
   root.innerHTML = inventarioHTML() + footerHTML();
 
+  const params = new URLSearchParams(location.search);
   applyURLParams(params);
   applyFilters();
   wireInventario(root);
@@ -37,144 +44,210 @@ export async function renderInventario() {
 
 function inventarioHTML() {
   const availableCount = allVehicles.filter(v => v.status === 'available').length;
-  const brandsCount = new Set(allVehicles.map(v => v.brand)).size;
+  const brands = [...new Set(allVehicles.map(v => v.brand))].sort();
+  const models = [...new Set(allVehicles.map(v => v.model))].sort();
+  const bodies = [...new Set(allVehicles.map(v => v.body_type).filter(Boolean))].sort();
+  const years = [...new Set(allVehicles.map(v => v.year))].sort((a, b) => b - a);
 
   return `
-<div class="page-shell">
-  <!-- EDITORIAL COLLECTION HEADER -->
-  <header class="collection-hero">
-    <div class="collection-hero-inner">
+<div class="inv-page">
+  <!-- RESTRAINED EDITORIAL HEADER -->
+  <header class="inv-header">
+    <div class="inv-hero-header">
       <div>
-        <span class="eyebrow">The Collection · Apex Motors</span>
-        <h1 class="display-title">Selección de Inventario</h1>
-        <p class="section-lead" style="margin-top:16px;">
-          Cada unidad es seleccionada por su ingeniería, historial verificado y presencia estética. Sin concesiones.
+        <span class="inv-hero-kicker">The Collection · Apex Motors</span>
+        <h1 class="inv-hero-title">Nuestro Inventario</h1>
+        <p class="inv-hero-sub">
+          <span class="inv-hero-sub-rule" aria-hidden="true"></span>
+          <span>Unidades seleccionadas por ingeniería, historial verificado y presencia estética.</span>
         </p>
       </div>
-      <div class="collection-meta-block">
-        <div class="collection-stat">
-          <small>Disponibles</small>
-          <strong class="tabular">${String(availableCount).padStart(2, '0')}</strong>
+      <div class="inv-hero-metrics">
+        <div class="inv-hero-count" aria-label="${availableCount} vehículos disponibles">
+          <span class="inv-hero-count-num tabular">${String(availableCount).padStart(2, '0')}</span>
+          <span class="inv-hero-count-label">vehículos<br>disponibles</span>
         </div>
-        <div class="collection-stat">
-          <small>Marcas</small>
-          <strong class="tabular">${String(brandsCount).padStart(2, '0')}</strong>
-        </div>
-        <div class="collection-stat">
-          <small>Inspección</small>
-          <strong class="tabular">150 pts</strong>
+        <div class="inv-hero-count inv-hero-count--neutral" aria-label="${brands.length} marcas">
+          <span class="inv-hero-count-num tabular">${String(brands.length).padStart(2, '0')}</span>
+          <span class="inv-hero-count-label">marcas<br>curadas</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- ARCHITECTURAL FILTER BAR -->
-  <section class="filter-bar-wrap" aria-label="Filtros del inventario">
-    <div class="filter-bar-inner">
-      <div class="filter-primary-row">
-        <div class="filter-search-cell" style="position:relative;">
-          <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-secondary);pointer-events:none;">${icons.search(15)}</span>
-          <input type="search" id="f-q" class="field-control" style="padding-left:38px;" placeholder="Buscar marca, modelo o año..." aria-label="Buscar vehículo">
-        </div>
+  <!-- HORIZONTAL FILTER BAR -->
+  <section class="inv-filter-wrap" aria-label="Filtros del inventario">
+    <div class="inv-filter-bar">
+      <div class="inv-filter-cell" id="cell-q">
+        <span class="inv-filter-icon">${icons.search(15)}</span>
+        <input type="search" id="f-q" class="inv-filter-input" placeholder="Buscar por marca, modelo o año..." aria-label="Buscar por marca o modelo">
+      </div>
 
-        <select id="f-brand" class="field-control" aria-label="Marca">
-          <option value="">Todas las marcas</option>
-          ${[...new Set(allVehicles.map(v => v.brand))].sort().map(b => `<option value="${b}">${b}</option>`).join('')}
+      <div class="inv-filter-cell inv-filter-cell--desktop" id="cell-brand">
+        <span class="inv-filter-icon">${icons.shield(14)}</span>
+        <select id="f-brand" class="inv-filter-select" aria-label="Marca">
+          <option value="">Marca</option>
+          ${brands.map(b => `<option value="${b}">${b}</option>`).join('')}
         </select>
+        <span class="inv-filter-chevron">${icons.chevronDown(13)}</span>
+      </div>
 
-        <select id="f-body" class="field-control" aria-label="Categoría">
-          <option value="">Categoría</option>
-          ${[...new Set(allVehicles.map(v => v.body_type))].sort().map(b => `<option value="${b}">${b}</option>`).join('')}
+      <div class="inv-filter-cell inv-filter-cell--desktop" id="cell-model">
+        <span class="inv-filter-icon">${localIcons.car(14)}</span>
+        <select id="f-model" class="inv-filter-select" aria-label="Modelo">
+          <option value="">Modelo</option>
+          ${models.map(m => `<option value="${m}">${m}</option>`).join('')}
         </select>
+        <span class="inv-filter-chevron">${icons.chevronDown(13)}</span>
+      </div>
 
-        <select id="f-price-max" class="field-control" aria-label="Precio máximo">
-          <option value="">Precio máx.</option>
-          ${[45000, 55000, 65000, 75000, 90000].map(p => `<option value="${p}">Hasta USD $${p.toLocaleString()}</option>`).join('')}
+      <div class="inv-filter-cell inv-filter-cell--desktop" id="cell-year">
+        <span class="inv-filter-icon">${icons.calendar(14)}</span>
+        <select id="f-year-min" class="inv-filter-select" aria-label="Año mínimo">
+          <option value="">Año</option>
+          ${years.map(y => `<option value="${y}">${y}+</option>`).join('')}
         </select>
+        <span class="inv-filter-chevron">${icons.chevronDown(13)}</span>
+      </div>
 
-        <select id="sort-select" class="field-control" aria-label="Ordenar por">
+      <div class="inv-filter-cell inv-filter-cell--desktop inv-filter-cell--hide-tablet" id="cell-price">
+        <span class="inv-filter-icon">${localIcons.tag(14)}</span>
+        <select id="f-price-max" class="inv-filter-select" aria-label="Precio máximo">
+          <option value="">Precio</option>
+          ${[45000, 55000, 65000, 75000, 90000].map(p => `<option value="${p}">Hasta $${p.toLocaleString()}</option>`).join('')}
+        </select>
+        <span class="inv-filter-chevron">${icons.chevronDown(13)}</span>
+      </div>
+
+      <div class="inv-filter-cell inv-filter-cell--desktop inv-filter-cell--hide-tablet" id="cell-tx">
+        <span class="inv-filter-icon">${icons.cog(14)}</span>
+        <select id="f-tx" class="inv-filter-select" aria-label="Transmisión">
+          <option value="">Transmisión</option>
+          <option value="Automática">Automática</option>
+          <option value="PDK">PDK</option>
+          <option value="Steptronic">Steptronic</option>
+          <option value="S Tronic">S Tronic</option>
+          <option value="CVT">CVT</option>
+          <option value="DCT">DCT</option>
+        </select>
+        <span class="inv-filter-chevron">${icons.chevronDown(13)}</span>
+      </div>
+
+      <button type="button" id="toggle-adv-btn" class="inv-more-btn" aria-expanded="false" aria-controls="adv-drawer">
+        ${icons.sliders(15)}
+        <span>Más filtros</span>
+      </button>
+
+      <button type="button" id="mobile-filter-btn" class="inv-mobile-filter-trigger" aria-label="Abrir filtros">
+        ${icons.sliders(15)}
+        <span>Filtros</span>
+      </button>
+    </div>
+
+    <!-- EXPANDABLE SECONDARY FILTER PANEL -->
+    <div class="inv-adv-panel" id="adv-drawer">
+      <div class="field-group">
+        <label class="field-label" for="f-body">Categoría</label>
+        <select id="f-body" class="field-control">
+          <option value="">Todas</option>
+          ${bodies.map(b => `<option value="${b}">${b}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="f-mileage">Kilometraje máx.</label>
+        <select id="f-mileage" class="field-control">
+          <option value="">Sin límite</option>
+          <option value="15000">Hasta 15,000 km</option>
+          <option value="25000">Hasta 25,000 km</option>
+          <option value="35000">Hasta 35,000 km</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="f-status">Estado</label>
+        <select id="f-status" class="field-control">
+          <option value="">Todos</option>
+          <option value="available">Disponible</option>
+          <option value="reserved">Reservado</option>
+          <option value="sold">Vendido</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="sort-select">Ordenar por</label>
+        <select id="sort-select" class="field-control">
           <option value="newest">Más recientes</option>
           <option value="price_asc">Menor precio</option>
           <option value="price_desc">Mayor precio</option>
           <option value="mileage_asc">Menor kilometraje</option>
           <option value="year_desc">Año más reciente</option>
         </select>
-
-        <button type="button" id="toggle-adv-btn" class="btn-secondary" style="height:44px;padding:0 16px;" aria-expanded="false" aria-controls="adv-drawer">
-          ${icons.sliders(15)}
-          <span>Avanzados</span>
-        </button>
-
-        <button type="button" id="clear-filters-btn" class="btn-secondary" style="height:44px;padding:0 14px;display:none;" aria-label="Limpiar filtros">
-          ${icons.close(15)}
-        </button>
       </div>
+      <button type="button" id="clear-filters-btn" class="btn-secondary" style="height:44px;padding:0 16px;display:none;">
+        ${icons.close(14)} Limpiar
+      </button>
+    </div>
 
-      <!-- EXPANDABLE ADVANCED DRAWER -->
-      <div class="filter-advanced-drawer" id="adv-drawer">
-        <div class="field-group">
-          <label class="field-label" for="f-model">Modelo</label>
-          <select id="f-model" class="field-control">
-            <option value="">Todos los modelos</option>
-            ${[...new Set(allVehicles.map(v => v.model))].sort().map(m => `<option value="${m}">${m}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="f-year-min">Año mínimo</label>
-          <select id="f-year-min" class="field-control">
-            <option value="">Cualquier año</option>
-            ${[2024, 2023, 2022, 2021, 2020].map(y => `<option value="${y}">${y}+</option>`).join('')}
-          </select>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="f-tx">Transmisión</label>
-          <select id="f-tx" class="field-control">
-            <option value="">Todas</option>
-            <option value="Automática">Automática</option>
-            <option value="PDK">PDK</option>
-            <option value="Steptronic">Steptronic</option>
-            <option value="CVT">CVT</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="f-mileage">Kilometraje máx.</label>
-          <select id="f-mileage" class="field-control">
-            <option value="">Sin límite</option>
-            <option value="15000">Hasta 15,000 km</option>
-            <option value="25000">Hasta 25,000 km</option>
-            <option value="35000">Hasta 35,000 km</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="f-status">Estado</label>
-          <select id="f-status" class="field-control">
-            <option value="">Todos</option>
-            <option value="available">Disponible</option>
-            <option value="reserved">Reservado</option>
-            <option value="sold">Vendido</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- STATUS & ACTIVE CHIPS -->
-      <div class="filter-status-row">
-        <p id="results-count" style="font-size:12.5px;color:var(--text-secondary);letter-spacing:.04em;" aria-live="polite"></p>
-        <div class="filter-chips" id="active-chips"></div>
-      </div>
+    <div class="inv-filter-meta">
+      <p id="results-count" style="font-size:12.5px;color:var(--text-secondary);letter-spacing:.03em;" aria-live="polite"></p>
+      <div class="filter-chips" id="active-chips"></div>
     </div>
   </section>
 
-  <!-- EDITORIAL SHOWCASE -->
-  <main class="page-section" style="padding-top:48px;padding-bottom:96px;">
-    <div class="editorial-grid" id="vehicle-grid" role="list" aria-label="Unidades disponibles"></div>
+  <!-- MOBILE FILTER DRAWER -->
+  <div class="inv-mobile-drawer-backdrop" id="inv-mobile-drawer" role="dialog" aria-modal="true" aria-label="Filtros de inventario">
+    <div class="inv-mobile-drawer">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
+        <strong style="font-family:var(--font-display);font-size:16px;font-weight:600;">Filtros</strong>
+        <button type="button" id="inv-mobile-close" aria-label="Cerrar filtros" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;">
+          ${icons.close(16)}
+        </button>
+      </div>
+
+      <div class="field-group"><label class="field-label">Marca</label>
+        <select data-sync="f-brand" class="field-control"><option value="">Todas</option>${brands.map(b => `<option value="${b}">${b}</option>`).join('')}</select>
+      </div>
+      <div class="field-group"><label class="field-label">Modelo</label>
+        <select data-sync="f-model" class="field-control"><option value="">Todos</option>${models.map(m => `<option value="${m}">${m}</option>`).join('')}</select>
+      </div>
+      <div class="field-group"><label class="field-label">Año mínimo</label>
+        <select data-sync="f-year-min" class="field-control"><option value="">Cualquiera</option>${years.map(y => `<option value="${y}">${y}+</option>`).join('')}</select>
+      </div>
+      <div class="field-group"><label class="field-label">Precio máximo</label>
+        <select data-sync="f-price-max" class="field-control"><option value="">Sin límite</option>${[45000, 55000, 65000, 75000, 90000].map(p => `<option value="${p}">Hasta $${p.toLocaleString()}</option>`).join('')}</select>
+      </div>
+      <div class="field-group"><label class="field-label">Transmisión</label>
+        <select data-sync="f-tx" class="field-control"><option value="">Todas</option><option value="Automática">Automática</option><option value="PDK">PDK</option><option value="Steptronic">Steptronic</option><option value="S Tronic">S Tronic</option><option value="CVT">CVT</option><option value="DCT">DCT</option></select>
+      </div>
+      <div class="field-group"><label class="field-label">Categoría</label>
+        <select data-sync="f-body" class="field-control"><option value="">Todas</option>${bodies.map(b => `<option value="${b}">${b}</option>`).join('')}</select>
+      </div>
+      <div class="field-group"><label class="field-label">Kilometraje máx.</label>
+        <select data-sync="f-mileage" class="field-control"><option value="">Sin límite</option><option value="15000">Hasta 15,000 km</option><option value="25000">Hasta 25,000 km</option><option value="35000">Hasta 35,000 km</option></select>
+      </div>
+      <div class="field-group"><label class="field-label">Estado</label>
+        <select data-sync="f-status" class="field-control"><option value="">Todos</option><option value="available">Disponible</option><option value="reserved">Reservado</option><option value="sold">Vendido</option></select>
+      </div>
+      <div class="field-group"><label class="field-label">Ordenar por</label>
+        <select data-sync="sort-select" class="field-control"><option value="newest">Más recientes</option><option value="price_asc">Menor precio</option><option value="price_desc">Mayor precio</option><option value="mileage_asc">Menor kilometraje</option><option value="year_desc">Año más reciente</option></select>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:auto;padding-top:14px;">
+        <button type="button" id="inv-mobile-clear" class="btn-secondary" style="flex:1;">Limpiar</button>
+        <button type="button" id="inv-mobile-apply" class="btn-primary" style="flex:1;">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-COLUMN VEHICLE CATALOG -->
+  <main class="inv-catalog-wrap">
+    <div class="inv-catalog-grid" id="vehicle-grid" role="list" aria-label="Catálogo de vehículos"></div>
 
     <div class="empty-state" id="empty-state" style="display:none;" role="status">
       <div style="display:inline-grid;place-items:center;width:48px;height:48px;border:1px solid var(--border-strong);border-radius:50%;margin:0 auto 16px;color:var(--text-secondary);">
         ${icons.search(20)}
       </div>
-      <p style="font-family:var(--font-display);font-size:20px;font-weight:500;">Sin coincidencias en la colección</p>
+      <p style="font-family:var(--font-display);font-size:20px;font-weight:500;">Sin coincidencias en el inventario</p>
       <p style="color:var(--text-secondary);font-size:14px;margin-top:8px;">Ajusta los criterios de búsqueda o restablece todos los filtros.</p>
-      <button id="clear-filters-btn2" class="btn-secondary" style="margin-top:24px;">Restablecer filtros</button>
+      <button type="button" id="clear-filters-btn2" class="btn-secondary" style="margin-top:24px;">Restablecer filtros</button>
     </div>
 
     <div class="pagination-bar" id="pagination-bar" aria-label="Paginación"></div>
@@ -182,6 +255,7 @@ function inventarioHTML() {
 </div>`;
 }
 
+/* ── Filtering & 3-Column Catalog ──────────────────────────────────────────── */
 function getFilterValues() {
   const v = (id) => document.getElementById(id)?.value || '';
   return {
@@ -198,8 +272,28 @@ function getFilterValues() {
   };
 }
 
+function updateActiveStates() {
+  const map = [
+    ['cell-q', 'f-q'],
+    ['cell-brand', 'f-brand'],
+    ['cell-model', 'f-model'],
+    ['cell-year', 'f-year-min'],
+    ['cell-price', 'f-price-max'],
+    ['cell-tx', 'f-tx']
+  ];
+  map.forEach(([cellId, inputId]) => {
+    const cell = document.getElementById(cellId);
+    const input = document.getElementById(inputId);
+    if (cell && input) {
+      cell.classList.toggle('is-active', Boolean(input.value.trim()));
+    }
+  });
+}
+
 function applyFilters() {
   const f = getFilterValues();
+  updateActiveStates();
+
   filtered = allVehicles.filter(v => {
     if (f.q && !`${v.brand} ${v.model} ${v.version} ${v.year} ${v.body_type} ${v.engine} ${v.exterior_color}`.toLowerCase().includes(f.q)) return false;
     if (f.brand && v.brand !== f.brand) return false;
@@ -239,7 +333,7 @@ function renderGrid() {
   empty.style.display = total === 0 ? 'block' : 'none';
   grid.style.display = total === 0 ? 'none' : 'grid';
 
-  grid.innerHTML = page.map((v, idx) => unitTileHTML(v, currentPage === 1 && idx === 0 && page.length > 1)).join('');
+  grid.innerHTML = page.map(v => catalogCardHTML(v)).join('');
 
   pagination.innerHTML = '';
   if (totalPages > 1) {
@@ -268,13 +362,20 @@ function renderGrid() {
 
   if (window.IntersectionObserver) {
     const obs = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
-    }, { threshold: 0.06 });
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.05 });
     grid.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+  } else {
+    grid.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
   }
 }
 
-function unitTileHTML(v, isLead) {
+function catalogCardHTML(v) {
   const img = v.images?.[0]?.image_url || '';
   const statusLabel = getStatusLabel(v.status);
   const isSold = v.status === 'sold';
@@ -282,44 +383,48 @@ function unitTileHTML(v, isLead) {
   const waMsg = encodeURIComponent(`Hola, estoy interesado en el ${v.year} ${v.brand} ${v.model} ${v.version || ''}. ¿Podrían darme más información?`);
 
   return `
-<article class="unit-tile ${isLead ? 'unit-tile--lead' : ''} reveal" role="listitem">
-  <a href="/inventario/${v.slug}" class="unit-media" data-nav-to="/inventario/${v.slug}">
+<article class="inv-card reveal" role="listitem">
+  <a href="/inventario/${v.slug}" class="inv-card-media" data-nav-to="/inventario/${v.slug}">
     ${img
       ? `<img src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">`
       : `<div style="height:100%;display:grid;place-items:center;color:var(--text-muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;">Fotografía pendiente</div>`
     }
-    <div class="unit-media-overlay">
-      <span class="status-badge status-${v.status}"><span class="status-dot"></span>${statusLabel}</span>
-      ${v.featured ? `<span class="unit-featured-tag">Selección</span>` : ''}
-    </div>
+    ${v.featured ? `<span class="inv-card-featured">Selección</span>` : ''}
+    <span class="inv-card-status inv-card-status--${v.status}">
+      <span class="inv-status-dot" aria-hidden="true"></span>
+      ${statusLabel}
+    </span>
   </a>
-  <div class="unit-content">
-    <div class="unit-head">
-      <div>
-        <p class="unit-brand">${v.brand} · ${v.year}</p>
-        <h2 class="unit-title"><a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}">${v.model}</a></h2>
-        <p class="unit-version">${v.version || v.body_type}</p>
+
+  <div class="inv-card-body">
+    <div class="inv-card-head">
+      <div style="min-width:0;">
+        <p class="inv-card-eyebrow">${v.brand} · ${v.year}</p>
+        <h2 class="inv-card-title">
+          <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}">${v.model}</a>
+        </h2>
+        <p class="inv-card-version">${v.version || v.body_type}</p>
       </div>
-      <p class="unit-price tabular">${formatPrice(v.price)}</p>
+      <div class="inv-card-price-wrap">
+        <span class="inv-card-price tabular">${formatPrice(v.price)}</span>
+        <span class="inv-card-price-line" aria-hidden="true"></span>
+      </div>
     </div>
 
-    ${isLead && v.description ? `<p style="color:var(--text-secondary);font-size:14px;line-height:1.65;">${v.description}</p>` : ''}
-
-    <div class="unit-specs-strip tabular">
-      <span class="unit-spec-chip">${icons.gauge(14)} ${formatMileage(v.mileage)}</span>
-      <span class="unit-spec-chip">${icons.cog(14)} ${v.transmission.split(' ')[0]}</span>
-      <span class="unit-spec-chip">${icons.fuel(14)} ${v.fuel_type}</span>
-      ${isLead && v.drivetrain ? `<span class="unit-spec-chip">${icons.compass(14)} ${v.drivetrain}</span>` : ''}
+    <div class="inv-card-specs tabular">
+      <span class="inv-card-spec">${icons.gauge(13)} ${formatMileage(v.mileage)}</span>
+      <span class="inv-card-spec">${icons.cog(13)} ${v.transmission.split(' ')[0]}</span>
+      <span class="inv-card-spec">${icons.fuel(13)} ${v.fuel_type}</span>
     </div>
 
-    <div class="unit-actions">
-      <a href="/inventario/${v.slug}" class="btn-ghost-link" data-nav-to="/inventario/${v.slug}">
+    <div class="inv-card-footer">
+      <a href="/inventario/${v.slug}" class="inv-card-explore" data-nav-to="/inventario/${v.slug}">
         Explorar unidad ${icons.arrowRight(14)}
       </a>
       ${!isSold ? `
-        <a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="unit-wa-btn" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">
-          ${icons.whatsapp(14)} Consultar
-        </a>` : `<span style="font-size:11.5px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;">Unidad vendida</span>`}
+        <a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="inv-card-wa" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">
+          ${icons.whatsapp(13)} Consultar
+        </a>` : `<span style="font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;">Vendida</span>`}
     </div>
   </div>
 </article>`;
@@ -345,7 +450,7 @@ function updateChips(f) {
   const active = map.filter(([, val]) => Boolean(val));
   if (clearBtn) clearBtn.style.display = active.length ? 'inline-flex' : 'none';
 
-  chips.innerHTML = active.map(([k, val, id]) => `
+  chips.innerHTML = active.map(([, val, id]) => `
     <span class="filter-chip">
       <span>${val}</span>
       <button type="button" data-clear-id="${id}" aria-label="Quitar filtro ${val}">${icons.close(12)}</button>
@@ -373,7 +478,7 @@ function applyURLParams(params) {
   }
 }
 
-function wireInventario() {
+function wireInventario(root) {
   const ids = ['f-q', 'f-brand', 'f-model', 'f-body', 'f-tx', 'f-year-min', 'f-price-max', 'f-mileage', 'f-status', 'sort-select'];
   ids.forEach(id => {
     const el = document.getElementById(id);
@@ -381,7 +486,7 @@ function wireInventario() {
     el.addEventListener('change', applyFilters);
     if (el.type === 'search') {
       let t;
-      el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(applyFilters, 220); });
+      el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(applyFilters, 200); });
     }
   });
 
@@ -389,7 +494,49 @@ function wireInventario() {
   const advDrawer = document.getElementById('adv-drawer');
   advBtn?.addEventListener('click', () => {
     const open = advDrawer.classList.toggle('open');
+    advBtn.classList.toggle('is-open', open);
     advBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  // Mobile drawer wiring
+  const mobileBtn = document.getElementById('mobile-filter-btn');
+  const mobileDrawer = document.getElementById('inv-mobile-drawer');
+  const mobileClose = document.getElementById('inv-mobile-close');
+  const mobileApply = document.getElementById('inv-mobile-apply');
+  const mobileClear = document.getElementById('inv-mobile-clear');
+
+  const syncToMobile = () => {
+    root.querySelectorAll('[data-sync]').forEach(sel => {
+      const target = document.getElementById(sel.dataset.sync);
+      if (target) sel.value = target.value;
+    });
+  };
+  const syncFromMobile = () => {
+    root.querySelectorAll('[data-sync]').forEach(sel => {
+      const target = document.getElementById(sel.dataset.sync);
+      if (target) target.value = sel.value;
+    });
+  };
+  const closeMobile = () => {
+    mobileDrawer?.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  mobileBtn?.addEventListener('click', () => {
+    syncToMobile();
+    mobileDrawer?.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  });
+  mobileClose?.addEventListener('click', closeMobile);
+  mobileDrawer?.addEventListener('click', (e) => { if (e.target === mobileDrawer) closeMobile(); });
+  mobileApply?.addEventListener('click', () => {
+    syncFromMobile();
+    applyFilters();
+    closeMobile();
+  });
+  mobileClear?.addEventListener('click', () => {
+    clearFilters();
+    syncToMobile();
   });
 
   document.getElementById('clear-filters-btn')?.addEventListener('click', clearFilters);

@@ -2,9 +2,9 @@
  * Apex Motors — SPA Router + Application Shell
  */
 
-import { renderHome } from './pages/home.js?v=20261204';
+import { renderHome } from './pages/home.js';
 import { renderInventario } from './pages/inventario.js';
-import { renderVehicleDetail } from './pages/vehicleDetail.js?v=20261204';
+import { renderVehicleDetail } from './pages/vehicleDetail.js';
 import { renderFinanciamiento } from './pages/financiamiento.js';
 import { renderNosotros } from './pages/nosotros.js';
 import { renderContacto } from './pages/contacto.js';

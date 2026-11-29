@@ -4,9 +4,10 @@
  * Financiamiento + Nosotros + Contacto + Footer.
  * Zero emojis anywhere.
  */
-import { apiFetch, formatPrice, formatMileage, getStatusLabel, getSettings } from '../app.js';
+import { apiFetch, formatPrice, formatMileage, getStatusLabel, getSettings, showToast } from '../app.js';
 import { initHeroCarousel } from '../heroCarousel.js';
 import { icons } from '../icons.js';
+import { getFavorites, isFavorite, toggleFavorite, getCompareList, isCompared, toggleCompare, setCompareList } from '../userPrefs.js';
 
 const localIcons = {
   car: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
@@ -33,8 +34,12 @@ export async function renderHome() {
     quickSearchHTML() +
     brandsHTML() +
     inventarioSectionHTML(allVehicles) +
+    comparadorSectionHTML() +
     statsHTML() +
-    financiamientoSectionHTML() +
+    financiamientoSectionHTML(allVehicles) +
+    agendarCitaSectionHTML() +
+    procesoCompraSectionHTML() +
+    tradeInSectionHTML() +
     nosotrosSectionHTML() +
     contactoSectionHTML(settings) +
     footerHTML();
@@ -75,10 +80,16 @@ export async function renderHome() {
 
   wireVehicleCards(root);
   wireBrandFilter(root, invCtrl);
-  wireCalculator(root);
+  const compCtrl = wireComparadorSection(root, allVehicles);
+  const calcCtrl = wireCalculator(root, allVehicles);
   wireFinForm(root);
+  wireAgendarCita(root, allVehicles);
+  wireProcesoCompra(root);
+  wireTradeInForm(root);
+  wireFaq(root);
   wireContactForm(root);
   wireScrollReveal(root);
+  wireCardPrefs(root, allVehicles, compCtrl, calcCtrl);
 
   if (location.hash) {
     const target = document.querySelector(location.hash);
@@ -508,6 +519,8 @@ export function catalogCardHTML(v, unitNum = 1, staggerIdx = 0) {
   const tint = v.hero_color || '#34465A';
   const km = formatMileage(v.mileage);
   const txShort = (v.transmission || '').split(' ')[0];
+  const favActive = isFavorite(v.id);
+  const cmpActive = isCompared(v.id);
 
   return `
 <article class="vcard reveal" role="listitem" style="--stagger:${staggerIdx};">
@@ -556,6 +569,8 @@ export function catalogCardHTML(v, unitNum = 1, staggerIdx = 0) {
           <span>Ver detalles</span>
           ${icons.arrowRight(13)}
         </a>
+        <button type="button" class="vcard-util-btn vcard-fav-btn${favActive ? ' is-active' : ''}" data-fav-id="${v.id}" aria-label="Guardar ${v.brand} ${v.model} en favoritos" aria-pressed="${favActive ? 'true' : 'false'}" title="Favorito">${icons.heart(13)}</button>
+        <button type="button" class="vcard-util-btn vcard-cmp-btn${cmpActive ? ' is-active' : ''}" data-cmp-id="${v.id}" aria-label="Comparar ${v.brand} ${v.model}" aria-pressed="${cmpActive ? 'true' : 'false'}" title="Comparar">${icons.compare(13)}</button>
         ${!isSold
           ? `<a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="vcard-wa" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">${icons.whatsapp(14)}</a>`
           : ''}
@@ -824,6 +839,259 @@ function wireInventorySection(root, allVehicles) {
   return { applyFilters, clearFilters };
 }
 
+function wireCardPrefs(root, allVehicles, compCtrl, calcCtrl) {
+  root.addEventListener('click', (e) => {
+    const favBtn = e.target.closest('.vcard-fav-btn');
+    if (favBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = favBtn.dataset.favId;
+      const added = toggleFavorite(id);
+      const v = allVehicles.find(item => item.id === id);
+      showToast(added ? `${v ? `${v.brand} ${v.model}` : 'Vehículo'} guardado en favoritos` : 'Eliminado de favoritos');
+      return;
+    }
+    const cmpBtn = e.target.closest('.vcard-cmp-btn');
+    if (cmpBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = cmpBtn.dataset.cmpId;
+      const res = toggleCompare(id);
+      if (res.full) {
+        showToast('Puedes comparar hasta 3 vehículos a la vez');
+        return;
+      }
+      const v = allVehicles.find(item => item.id === id);
+      showToast(res.added ? `${v ? `${v.brand} ${v.model}` : 'Vehículo'} añadido al comparador` : 'Quitado del comparador');
+      return;
+    }
+    const simBtn = e.target.closest('[data-sim-vehicle]');
+    if (simBtn && calcCtrl) {
+      e.preventDefault();
+      calcCtrl.selectVehicle(simBtn.dataset.simVehicle);
+      document.getElementById('financiamiento')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  const syncButtons = () => {
+    const favs = new Set(getFavorites());
+    const cmps = new Set(getCompareList());
+    root.querySelectorAll('.vcard-fav-btn').forEach(btn => {
+      const active = favs.has(btn.dataset.favId);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    root.querySelectorAll('.vcard-cmp-btn').forEach(btn => {
+      const active = cmps.has(btn.dataset.cmpId);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    compCtrl?.render();
+  };
+  window.addEventListener('apex:prefs-changed', syncButtons);
+}
+
+/* ============================================================================
+   COMPARADOR & FAVORITOS (#comparador) — Clean Steel Mist
+   ============================================================================ */
+function comparadorSectionHTML() {
+  return `
+<section id="comparador" class="cp-section cp-section--white cp-compare-band" aria-label="Comparador y favoritos">
+  <div class="cp-container">
+    <div class="cp-head reveal">
+      <div>
+        <span class="cp-eyebrow">Herramienta de Decisión</span>
+        <h2 class="cp-title">Compara Unidades y Favoritos</h2>
+      </div>
+      <div class="cp-seg-tabs" role="tablist" aria-label="Modo de exploración">
+        <button type="button" class="cp-seg-tab is-active" data-comp-tab="compare" role="tab" aria-selected="true">
+          ${icons.compare(15)}
+          <span>Comparador</span>
+          <span class="cp-tab-badge tabular" id="cmp-count-badge">0</span>
+        </button>
+        <button type="button" class="cp-seg-tab" data-comp-tab="favorites" role="tab" aria-selected="false">
+          ${icons.heart(15)}
+          <span>Favoritos</span>
+          <span class="cp-tab-badge tabular" id="fav-count-badge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="comp-panel-compare" class="cp-comp-panel" role="tabpanel">
+      <div class="cp-comp-slots" id="comp-slots-bar"></div>
+      <div class="cp-comp-table-wrap" id="comp-table-wrap"></div>
+    </div>
+
+    <div id="comp-panel-favorites" class="cp-comp-panel" role="tabpanel" hidden>
+      <div id="fav-grid-wrap"></div>
+    </div>
+  </div>
+</section>`;
+}
+
+function wireComparadorSection(root, allVehicles) {
+  const comparePanel = document.getElementById('comp-panel-compare');
+  const favPanel = document.getElementById('comp-panel-favorites');
+  const slotsBar = document.getElementById('comp-slots-bar');
+  const tableWrap = document.getElementById('comp-table-wrap');
+  const favWrap = document.getElementById('fav-grid-wrap');
+  const cmpBadge = document.getElementById('cmp-count-badge');
+  const favBadge = document.getElementById('fav-count-badge');
+
+  root.querySelectorAll('[data-comp-tab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.compTab;
+      root.querySelectorAll('[data-comp-tab]').forEach(t => {
+        const on = t.dataset.compTab === target;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (comparePanel) comparePanel.hidden = target !== 'compare';
+      if (favPanel) favPanel.hidden = target !== 'favorites';
+    });
+  });
+
+  // Seed default 2 vehicles if compare list is empty so first-time visitors see it working immediately
+  if (getCompareList().length === 0 && allVehicles.length >= 2) {
+    const avail = allVehicles.filter(v => v.status !== 'sold');
+    const seed = (avail.length >= 2 ? avail : allVehicles).slice(0, 2).map(v => v.id);
+    setCompareList(seed);
+  }
+
+  function render() {
+    const cmpIds = getCompareList().filter(id => allVehicles.some(v => v.id === id));
+    const favIds = getFavorites().filter(id => allVehicles.some(v => v.id === id));
+    if (cmpBadge) cmpBadge.textContent = String(cmpIds.length);
+    if (favBadge) favBadge.textContent = String(favIds.length);
+
+    const selected = cmpIds.map(id => allVehicles.find(v => v.id === id)).filter(Boolean);
+
+    if (slotsBar) {
+      const slotIndices = [0, 1, 2];
+      slotsBar.innerHTML = slotIndices.map(idx => {
+        const currentId = cmpIds[idx] || '';
+        return `
+          <div class="cp-comp-slot">
+            <label class="cp-label" for="cmp-slot-${idx}">Unidad 0${idx + 1}</label>
+            <select id="cmp-slot-${idx}" class="cp-input cp-comp-select" data-slot-idx="${idx}">
+              <option value="">— Seleccionar vehículo —</option>
+              ${allVehicles.map(v => `
+                <option value="${v.id}" ${v.id === currentId ? 'selected' : ''}>
+                  ${v.year} ${v.brand} ${v.model} (${formatPrice(v.price)})
+                </option>`).join('')}
+            </select>
+          </div>`;
+      }).join('');
+
+      slotsBar.querySelectorAll('.cp-comp-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const nextIds = [0, 1, 2]
+            .map(i => document.getElementById(`cmp-slot-${i}`)?.value || '')
+            .filter(Boolean);
+          const unique = [...new Set(nextIds)];
+          setCompareList(unique);
+        });
+      });
+    }
+
+    if (tableWrap) {
+      if (selected.length < 2) {
+        tableWrap.innerHTML = `
+          <div class="cp-empty-inline">
+            <p>Selecciona al menos 2 unidades arriba o usa el botón comparar en cualquier tarjeta del inventario.</p>
+          </div>`;
+      } else {
+        const rows = [
+          { label: 'Precio', fn: v => `<strong class="cp-comp-price tabular">${formatPrice(v.price)}</strong>` },
+          { label: 'Estado', fn: v => `<span class="vcard-status vcard-status--${v.status} cp-inline-status"><span class="vcard-status-dot"></span>${getStatusLabel(v.status)}</span>` },
+          { label: 'Año', fn: v => `<span class="tabular">${v.year}</span>` },
+          { label: 'Kilometraje', fn: v => `<span class="tabular">${formatMileage(v.mileage)}</span>` },
+          { label: 'Motorización', fn: v => v.engine || '—' },
+          { label: 'Transmisión', fn: v => v.transmission || '—' },
+          { label: 'Combustible', fn: v => v.fuel_type || '—' },
+          { label: 'Tracción', fn: v => v.drivetrain || '—' },
+          { label: 'Color exterior', fn: v => v.exterior_color || '—' }
+        ];
+        tableWrap.innerHTML = `
+          <div class="cp-comp-grid" style="--cols:${selected.length};">
+            <div class="cp-comp-row cp-comp-row--head">
+              <div class="cp-comp-label-cell">Unidad</div>
+              ${selected.map(v => `
+                <div class="cp-comp-veh-head">
+                  <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}" class="cp-comp-thumb">
+                    <img src="${v.images?.[0]?.image_url || ''}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">
+                  </a>
+                  <span class="cp-comp-brand">${v.brand} · ${v.year}</span>
+                  <strong class="cp-comp-model">${v.model}</strong>
+                </div>`).join('')}
+            </div>
+            ${rows.map(r => `
+              <div class="cp-comp-row">
+                <div class="cp-comp-label-cell">${r.label}</div>
+                ${selected.map(v => `<div class="cp-comp-val-cell">${r.fn(v)}</div>`).join('')}
+              </div>`).join('')}
+            <div class="cp-comp-row cp-comp-row--actions">
+              <div class="cp-comp-label-cell">Acciones</div>
+              ${selected.map(v => `
+                <div class="cp-comp-val-cell cp-comp-act-cell">
+                  <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}" class="cp-btn-sm">Ver ficha</a>
+                  <button type="button" class="cp-btn-sm-ghost" data-sim-vehicle="${v.id}">Simular cuota</button>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        tableWrap.querySelectorAll('[data-nav-to]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.history.pushState({}, '', el.dataset.navTo);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          });
+        });
+      }
+    }
+
+    if (favWrap) {
+      const favVehs = favIds.map(id => allVehicles.find(v => v.id === id)).filter(Boolean);
+      if (!favVehs.length) {
+        favWrap.innerHTML = `
+          <div class="cp-empty-inline">
+            <p>Aún no has guardado vehículos en favoritos. Haz clic en el ícono de corazón en cualquier unidad del inventario.</p>
+            <a href="#inventario" class="cp-btn-sm" data-scroll="inventario">Explorar inventario</a>
+          </div>`;
+      } else {
+        favWrap.innerHTML = `
+          <div class="cp-fav-grid">
+            ${favVehs.map(v => `
+              <article class="cp-fav-card">
+                <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}" class="cp-fav-img">
+                  <img src="${v.images?.[0]?.image_url || ''}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">
+                </a>
+                <div class="cp-fav-body">
+                  <span class="cp-comp-brand">${v.brand} · ${v.year}</span>
+                  <strong class="cp-comp-model">${v.model}</strong>
+                  <span class="cp-fav-price tabular">${formatPrice(v.price)}</span>
+                  <div class="cp-fav-actions">
+                    <a href="/inventario/${v.slug}" data-nav-to="/inventario/${v.slug}" class="cp-btn-sm">Ver ficha</a>
+                    <button type="button" class="cp-btn-sm-ghost vcard-cmp-btn" data-cmp-id="${v.id}">${isCompared(v.id) ? 'En comparador' : 'Comparar'}</button>
+                    <button type="button" class="cp-btn-sm-ghost vcard-fav-btn is-active" data-fav-id="${v.id}" aria-label="Quitar de favoritos">${icons.close(13)}</button>
+                  </div>
+                </div>
+              </article>`).join('')}
+          </div>`;
+        favWrap.querySelectorAll('[data-nav-to]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.history.pushState({}, '', el.dataset.navTo);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          });
+        });
+      }
+    }
+  }
+
+  render();
+  return { render };
+}
+
 function statsHTML() {
   const stats = [
     { n: '350+', label: 'Unidades entregadas', code: '01' },
@@ -832,7 +1100,7 @@ function statsHTML() {
     { n: '24 h', label: 'Respuesta financiera', code: '04' },
   ];
   return `
-<section class="cp-section cp-section--white cp-stats-band" aria-label="Indicadores de trayectoria">
+<section class="cp-section cp-section--smoke cp-stats-band" aria-label="Indicadores de trayectoria">
   <div class="cp-container">
     <div class="cp-stats-grid" role="list">
       ${stats.map((s, idx) => `
@@ -847,119 +1115,128 @@ function statsHTML() {
 }
 
 /* ============================================================================
-   FINANCIAMIENTO SECTION (CLEAN PREMIUM)
+   FINANCIAMIENTO SECTION — Deep Slate Navy Interactive Experience
    ============================================================================ */
-function financiamientoSectionHTML() {
+function financiamientoSectionHTML(allVehicles = []) {
+  const selectable = allVehicles.filter(v => v.status !== 'sold');
   return `
-<section id="financiamiento" class="cp-section cp-section--smoke" aria-label="Financiamiento">
+<section id="financiamiento" class="cp-section cp-section--navy" aria-label="Financiamiento interactivo">
   <div class="cp-container">
     <div class="cp-head reveal">
       <div>
-        <span class="cp-eyebrow">Servicios Financieros</span>
-        <h2 class="cp-title">Financiamiento a Medida</h2>
-        <p class="cp-lead">
-          Estructuras financieras claras y confidenciales, diseñadas junto a las principales entidades bancarias del país.
-        </p>
+        <span class="cp-eyebrow cp-eyebrow--light">Simulador Financiero</span>
+        <h2 class="cp-title cp-title--light">Calcula tu Plan en Tiempo Real</h2>
       </div>
       <div class="cp-head-pills">
-        <div class="cp-metric-pill">
+        <div class="cp-metric-pill cp-metric-pill--dark">
           <small>Evaluación</small>
           <strong class="tabular">24 h</strong>
         </div>
-        <div class="cp-metric-pill">
+        <div class="cp-metric-pill cp-metric-pill--dark">
           <small>Plazos</small>
           <strong class="tabular">24–72 m</strong>
         </div>
       </div>
     </div>
 
-    <div class="cp-steps reveal" role="list" aria-label="Proceso de financiamiento">
-      <div class="cp-step" role="listitem">
-        <div class="cp-step-top">
-          <span class="cp-step-num">01</span>
-          <span class="cp-step-icon">${icons.compass(18)}</span>
-        </div>
-        <h3 class="cp-step-title">Elige tu unidad y cuota</h3>
-        <p class="cp-step-desc">Simula tu inicial y plazo preferido para proyectar una cuota mensual acorde a tu planificación.</p>
-      </div>
-      <div class="cp-step" role="listitem">
-        <div class="cp-step-top">
-          <span class="cp-step-num">02</span>
-          <span class="cp-step-icon">${icons.lock(18)}</span>
-        </div>
-        <h3 class="cp-step-title">Gestión confidencial</h3>
-        <p class="cp-step-desc">Nuestro departamento financiero tramita tu perfil ante entidades aliadas en menos de 24 horas hábiles.</p>
-      </div>
-      <div class="cp-step" role="listitem">
-        <div class="cp-step-top">
-          <span class="cp-step-num">03</span>
-          <span class="cp-step-icon">${icons.trendingUp(18)}</span>
-        </div>
-        <h3 class="cp-step-title">Aprobación y firma</h3>
-        <p class="cp-step-desc">Recibe la propuesta definitiva de la entidad financiera y coordina la entrega de tu vehículo.</p>
-      </div>
-    </div>
-
-    <div class="cp-two-col">
+    <div class="cp-two-col cp-fin-layout">
       <div class="cp-stack">
-        <div class="cp-card reveal">
-          <span class="cp-eyebrow">Simulador</span>
-          <h3 class="cp-card-title">Calculadora Estimativa</h3>
-          <p class="cp-card-sub">Los valores son referenciales y no constituyen aprobación automática. Las condiciones finales dependen de la entidad financiera.</p>
+        <div class="cp-card cp-card--navy-glass reveal">
+          <div class="cp-fin-controls">
+            <div class="cp-field">
+              <label class="cp-label cp-label--light" for="fc-vehicle-pick">Vehículo del inventario (opcional)</label>
+              <select id="fc-vehicle-pick" class="cp-input cp-input--dark">
+                <option value="">Monto personalizado</option>
+                ${selectable.map(v => `
+                  <option value="${v.id}" data-price="${v.price}" data-label="${v.year} ${v.brand} ${v.model}" data-img="${v.images?.[0]?.image_url || ''}">
+                    ${v.year} ${v.brand} ${v.model} — ${formatPrice(v.price)}
+                  </option>`).join('')}
+              </select>
+            </div>
 
-          <div class="cp-form-grid">
-            <div class="cp-field">
-              <label class="cp-label" for="fc-price">Valor del vehículo (USD)</label>
-              <input type="number" id="fc-price" class="cp-input tabular" value="60000" min="5000" step="1000">
+            <div id="fc-vehicle-preview" class="cp-fin-preview" hidden>
+              <img id="fc-preview-img" src="" alt="">
+              <div>
+                <strong id="fc-preview-name"></strong>
+                <span id="fc-preview-price" class="tabular"></span>
+              </div>
             </div>
-            <div class="cp-field">
-              <label class="cp-label" for="fc-down">Inicial disponible (USD)</label>
-              <input type="number" id="fc-down" class="cp-input tabular" value="12000" min="0" step="1000">
-              <p id="fc-down-pct" class="cp-hint">20% del valor</p>
-            </div>
+
             <div class="cp-field-row">
               <div class="cp-field">
-                <label class="cp-label" for="fc-months">Plazo</label>
-                <select id="fc-months" class="cp-input">
-                  <option value="24">24 meses</option>
-                  <option value="36">36 meses</option>
-                  <option value="48" selected>48 meses</option>
-                  <option value="60">60 meses</option>
-                  <option value="72">72 meses</option>
-                </select>
+                <label class="cp-label cp-label--light" for="fc-price">Precio del vehículo (USD)</label>
+                <input type="number" id="fc-price" class="cp-input cp-input--dark tabular" value="60000" min="5000" step="1000">
               </div>
               <div class="cp-field">
-                <label class="cp-label" for="fc-rate">Tasa anual (%)</label>
-                <input type="number" id="fc-rate" class="cp-input tabular" value="12" min="1" max="40" step="0.5">
+                <label class="cp-label cp-label--light" for="fc-rate">Tasa anual referencial (%)</label>
+                <input type="number" id="fc-rate" class="cp-input cp-input--dark tabular" value="12" min="1" max="35" step="0.5">
               </div>
+            </div>
+
+            <div class="cp-field">
+              <div class="cp-slider-head">
+                <label class="cp-label cp-label--light" for="fc-down-slider">Inicial (%)</label>
+                <span class="cp-slider-readout tabular"><strong id="fc-down-pct">20%</strong> · <span id="fc-down-amt">USD $12,000</span></span>
+              </div>
+              <input type="range" id="fc-down-slider" class="cp-range" min="10" max="70" step="5" value="20">
+              <div class="cp-range-scale tabular"><span>10%</span><span>30%</span><span>50%</span><span>70%</span></div>
+            </div>
+
+            <div class="cp-field">
+              <span class="cp-label cp-label--light">Plazo de financiamiento</span>
+              <div class="cp-pill-group" id="fc-term-pills" role="radiogroup" aria-label="Plazo en meses">
+                ${[24, 36, 48, 60, 72].map(m => `
+                  <button type="button" class="cp-term-pill${m === 48 ? ' is-active' : ''}" data-months="${m}" aria-checked="${m === 48 ? 'true' : 'false'}" role="radio">${m} m</button>`).join('')}
+              </div>
+              <input type="hidden" id="fc-months" value="48">
             </div>
           </div>
 
-          <div class="cp-calc-result" aria-live="polite">
-            <div>
-              <small class="cp-calc-kicker">Cuota mensual estimada</small>
-              <p class="cp-calc-monthly tabular" id="fc-monthly">USD $—</p>
+          <div class="cp-fin-breakdown" aria-live="polite">
+            <div class="cp-fin-quota-row">
+              <div>
+                <small class="cp-calc-kicker cp-calc-kicker--light">Cuota mensual estimada</small>
+                <p class="cp-calc-monthly cp-calc-monthly--light tabular" id="fc-monthly">USD $—</p>
+              </div>
+              <div class="cp-calc-right cp-calc-right--light">
+                <small>Capital a financiar</small>
+                <strong class="tabular" id="fc-financed">—</strong>
+              </div>
             </div>
-            <div class="cp-calc-right">
-              <small>Capital a financiar</small>
-              <strong class="tabular" id="fc-financed">—</strong>
+
+            <div class="cp-bar-track" aria-hidden="true">
+              <div class="cp-bar-seg cp-bar-seg--down" id="fc-bar-down" style="width:20%;"></div>
+              <div class="cp-bar-seg cp-bar-seg--principal" id="fc-bar-principal" style="width:80%;"></div>
             </div>
+            <div class="cp-bar-legend tabular">
+              <span><i class="cp-dot cp-dot--down"></i>Inicial: <strong id="fc-leg-down">$12,000</strong></span>
+              <span><i class="cp-dot cp-dot--principal"></i>Financiado: <strong id="fc-leg-prin">$48,000</strong></span>
+            </div>
+
+            <p class="cp-fin-disclaimer">
+              Estimación referencial con fines informativos. No representa aprobación ni oferta bancaria definitiva; las condiciones finales dependen de la evaluación crediticia.
+            </p>
+
+            <button type="button" class="cp-btn-accent" id="fc-apply-quote">
+              <span>Solicitar cotización con estos valores</span>
+              ${icons.arrowRight(15)}
+            </button>
           </div>
         </div>
 
-        <div class="cp-card cp-card--compact reveal">
-          <span class="cp-eyebrow">Red Bancaria (Demo)</span>
+        <div class="cp-card cp-card--navy-compact reveal">
+          <span class="cp-eyebrow cp-eyebrow--light">Entidades Referenciales (Demo)</span>
           <div class="cp-bank-pills">
             ${['Banco Popular', 'Banreservas', 'BHD', 'Scotiabank', 'Promerica'].map(b =>
-              `<span class="cp-bank-pill">${b}</span>`).join('')}
+              `<span class="cp-bank-pill cp-bank-pill--dark">${b}</span>`).join('')}
           </div>
         </div>
       </div>
 
-      <div class="cp-card reveal">
-        <span class="cp-eyebrow">Solicitud Formal</span>
-        <h3 class="cp-card-title">Enviar Pre-solicitud</h3>
-        <p class="cp-card-sub">Completa tus datos y un especialista financiero evaluará las mejores opciones para ti.</p>
+      <div class="cp-card cp-card--elevated reveal">
+        <span class="cp-eyebrow">Pre-evaluación</span>
+        <h3 class="cp-card-title">Solicitar Cotización</h3>
+        <p class="cp-card-sub">Envía tu simulación y recibe respuesta confidencial en menos de 24 horas hábiles.</p>
 
         <form id="fin-form" novalidate class="cp-form-grid">
           <div class="cp-field">
@@ -968,7 +1245,7 @@ function financiamientoSectionHTML() {
           </div>
           <div class="cp-field-row">
             <div class="cp-field">
-              <label class="cp-label" for="fin-phone">Teléfono *</label>
+              <label class="cp-label" for="fin-phone">Teléfono / WhatsApp *</label>
               <input type="tel" id="fin-phone" name="phone" class="cp-input" required placeholder="+1 (809) 555-0000" autocomplete="tel">
             </div>
             <div class="cp-field">
@@ -977,7 +1254,7 @@ function financiamientoSectionHTML() {
             </div>
           </div>
           <div class="cp-field">
-            <label class="cp-label" for="fin-vehicle">Vehículo de interés</label>
+            <label class="cp-label" for="fin-vehicle">Vehículo / Simulación</label>
             <input type="text" id="fin-vehicle" name="message" class="cp-input" placeholder="Ej. Porsche Macan GTS 2022">
           </div>
           <div class="cp-field-row">
@@ -987,12 +1264,12 @@ function financiamientoSectionHTML() {
             </div>
             <div class="cp-field">
               <label class="cp-label" for="fin-down-pay">Inicial disponible (USD)</label>
-              <input type="number" id="fin-down-pay" name="down_payment" class="cp-input tabular" placeholder="Opcional" min="0">
+              <input type="number" id="fin-down-pay" name="down_payment" class="cp-input tabular" placeholder="12000" min="0">
             </div>
           </div>
           <div class="cp-field">
-            <label class="cp-label" for="fin-comments">Comentarios</label>
-            <textarea id="fin-comments" class="cp-input cp-textarea" rows="3" placeholder="Plazo deseado o notas adicionales..."></textarea>
+            <label class="cp-label" for="fin-comments">Notas adicionales</label>
+            <textarea id="fin-comments" class="cp-input cp-textarea" rows="2" placeholder="Plazo deseado o comentarios..."></textarea>
           </div>
           <button type="submit" class="cp-btn-primary" id="fin-submit">Enviar solicitud</button>
           <div id="fin-feedback" class="cp-feedback" role="status" aria-live="polite"></div>
@@ -1003,26 +1280,116 @@ function financiamientoSectionHTML() {
 </section>`;
 }
 
-function wireCalculator() {
-  function calc() {
-    const price = Number(document.getElementById('fc-price')?.value || 0);
-    const down = Number(document.getElementById('fc-down')?.value || 0);
-    const months = Number(document.getElementById('fc-months')?.value || 48);
-    const rate = Number(document.getElementById('fc-rate')?.value || 12) / 100 / 12;
+function wireCalculator(root, allVehicles = []) {
+  const pickEl = document.getElementById('fc-vehicle-pick');
+  const priceEl = document.getElementById('fc-price');
+  const sliderEl = document.getElementById('fc-down-slider');
+  const rateEl = document.getElementById('fc-rate');
+  const monthsEl = document.getElementById('fc-months');
+  const previewBox = document.getElementById('fc-vehicle-preview');
+  const previewImg = document.getElementById('fc-preview-img');
+  const previewName = document.getElementById('fc-preview-name');
+  const previewPrice = document.getElementById('fc-preview-price');
+
+  function getValues() {
+    const price = Math.max(0, Number(priceEl?.value || 0));
+    const pct = Number(sliderEl?.value || 20);
+    const down = Math.round(price * (pct / 100));
+    const months = Number(monthsEl?.value || 48);
+    const annualRate = Math.max(0, Number(rateEl?.value || 12));
+    const r = annualRate / 100 / 12;
     const principal = Math.max(0, price - down);
-    const pct = price > 0 ? Math.round((down / price) * 100) : 0;
-    const monthly = rate > 0
-      ? principal * (rate * Math.pow(1 + rate, months)) / (Math.pow(1 + rate, months) - 1)
-      : principal / months;
+    const monthly = r > 0
+      ? principal * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1)
+      : (months > 0 ? principal / months : 0);
+    return { price, pct, down, months, annualRate, principal, monthly };
+  }
+
+  function calc() {
+    const { price, pct, down, principal, monthly } = getValues();
     const monthlyEl = document.getElementById('fc-monthly');
     const financedEl = document.getElementById('fc-financed');
     const pctEl = document.getElementById('fc-down-pct');
+    const amtEl = document.getElementById('fc-down-amt');
+    const legDown = document.getElementById('fc-leg-down');
+    const legPrin = document.getElementById('fc-leg-prin');
+    const barDown = document.getElementById('fc-bar-down');
+    const barPrin = document.getElementById('fc-bar-principal');
+
     if (monthlyEl) monthlyEl.textContent = `USD $${Math.ceil(monthly).toLocaleString('en-US')}`;
     if (financedEl) financedEl.textContent = `USD $${principal.toLocaleString('en-US')}`;
-    if (pctEl) pctEl.textContent = `${pct}% del valor`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (amtEl) amtEl.textContent = `USD $${down.toLocaleString('en-US')}`;
+    if (legDown) legDown.textContent = `$${down.toLocaleString('en-US')}`;
+    if (legPrin) legPrin.textContent = `$${principal.toLocaleString('en-US')}`;
+    if (barDown && barPrin && price > 0) {
+      barDown.style.width = `${pct}%`;
+      barPrin.style.width = `${100 - pct}%`;
+    }
   }
-  ['fc-price', 'fc-down', 'fc-months', 'fc-rate'].forEach(id => document.getElementById(id)?.addEventListener('input', calc));
+
+  function selectVehicle(vehicleId) {
+    if (!pickEl) return;
+    pickEl.value = vehicleId || '';
+    const v = allVehicles.find(item => item.id === vehicleId);
+    if (v && priceEl) {
+      priceEl.value = v.price;
+      if (previewBox && previewImg && previewName && previewPrice) {
+        previewImg.src = v.images?.[0]?.image_url || '';
+        previewName.textContent = `${v.year} ${v.brand} ${v.model}`;
+        previewPrice.textContent = formatPrice(v.price);
+        previewBox.hidden = false;
+      }
+    } else if (previewBox) {
+      previewBox.hidden = true;
+    }
+    calc();
+  }
+
+  pickEl?.addEventListener('change', () => selectVehicle(pickEl.value));
+  priceEl?.addEventListener('input', () => {
+    if (pickEl && pickEl.value) {
+      const opt = pickEl.selectedOptions[0];
+      if (opt && Number(opt.dataset.price) !== Number(priceEl.value)) {
+        pickEl.value = '';
+        if (previewBox) previewBox.hidden = true;
+      }
+    }
+    calc();
+  });
+  sliderEl?.addEventListener('input', calc);
+  rateEl?.addEventListener('input', calc);
+
+  root.querySelectorAll('#fc-term-pills .cp-term-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (monthsEl) monthsEl.value = btn.dataset.months;
+      root.querySelectorAll('#fc-term-pills .cp-term-pill').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      calc();
+    });
+  });
+
+  document.getElementById('fc-apply-quote')?.addEventListener('click', () => {
+    const { price, pct, down, months, annualRate, monthly } = getValues();
+    const selOpt = pickEl?.selectedOptions?.[0];
+    const vehLabel = selOpt && selOpt.value ? selOpt.dataset.label : `Vehículo de USD $${price.toLocaleString('en-US')}`;
+    const vehInput = document.getElementById('fin-vehicle');
+    const downInput = document.getElementById('fin-down-pay');
+    const commentsInput = document.getElementById('fin-comments');
+    if (vehInput) vehInput.value = vehLabel;
+    if (downInput) downInput.value = down;
+    if (commentsInput) {
+      commentsInput.value = `Simulación: ${months} meses, inicial ${pct}% ($${down.toLocaleString('en-US')}), tasa ref. ${annualRate}%, cuota est. USD $${Math.ceil(monthly).toLocaleString('en-US')}/mes.`;
+    }
+    document.getElementById('fin-name')?.focus();
+    showToast('Valores transferidos a la solicitud');
+  });
+
   calc();
+  return { selectVehicle };
 }
 
 function wireFinForm() {
@@ -1065,28 +1432,534 @@ function wireFinForm() {
 }
 
 /* ============================================================================
-   NOSOTROS SECTION (CLEAN EDITORIAL)
+   AGENDAR CITA / TEST DRIVE GUIADO (#agendar-cita) — Warm Stone
    ============================================================================ */
-function nosotrosSectionHTML() {
-  const pillars = [
-    { num: '01', t: 'Transparencia Documentada', d: 'Historial verificado, kilometraje certificado y trazabilidad completa en cada unidad.' },
-    { num: '02', t: 'Estándar de Fabricante', d: 'Inspección técnica de 150 puntos antes de incorporar cualquier vehículo al showroom.' },
-    { num: '03', t: 'Respaldo Mecánico', d: 'Cobertura de 90 días sobre tren motriz y sistemas principales para total tranquilidad.' },
-    { num: '04', t: 'Curaduría Selectiva', d: 'No acumulamos volumen: elegimos configuraciones y versiones con alto valor de reventa.' },
-    { num: '05', t: 'Movilidad Eficiente', d: 'Portafolio creciente de motorizaciones híbridas y mild-hybrid de última generación.' },
-    { num: '06', t: 'Atención Personalizada', d: 'Citas privadas en showroom o entrega coordinada a domicilio con total discreción.' }
+function agendarCitaSectionHTML() {
+  return `
+<section id="agendar-cita" class="cp-section cp-section--stone" aria-label="Agendar cita o test drive">
+  <div class="cp-container">
+    <div class="cp-head reveal">
+      <div>
+        <span class="cp-eyebrow">Showroom Privado</span>
+        <h2 class="cp-title">Agenda tu Test Drive</h2>
+      </div>
+      <p class="cp-head-note">Reserva guiada en 4 pasos · Confirmación manual por asesor</p>
+    </div>
+
+    <div class="cp-wizard reveal" id="visit-wizard">
+      <div class="cp-wiz-progress" role="list" aria-label="Progreso de reserva">
+        ${[
+          { n: 1, label: 'Vehículo' },
+          { n: 2, label: 'Fecha y hora' },
+          { n: 3, label: 'Tus datos' },
+          { n: 4, label: 'Confirmación' }
+        ].map(s => `
+          <button type="button" class="cp-wiz-step${s.n === 1 ? ' is-active' : ''}" data-wiz-jump="${s.n}" role="listitem">
+            <span class="cp-wiz-num tabular">0${s.n}</span>
+            <span class="cp-wiz-lbl">${s.label}</span>
+          </button>`).join('')}
+      </div>
+
+      <div class="cp-wiz-body">
+        <!-- STEP 1 -->
+        <div class="cp-wiz-pane" data-wiz-pane="1">
+          <div class="cp-wiz-pane-head">
+            <h3>Paso 01 — Selecciona tu vehículo</h3>
+            <input type="search" id="wiz-veh-search" class="cp-input cp-wiz-search" placeholder="Buscar marca o modelo...">
+          </div>
+          <div class="cp-wiz-veh-grid" id="wiz-veh-grid"></div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="cp-wiz-pane" data-wiz-pane="2" hidden>
+          <div class="cp-wiz-pane-head">
+            <h3>Paso 02 — Elige cuándo visitarnos</h3>
+            <span class="cp-wiz-hint">Horarios sujetos a confirmación manual</span>
+          </div>
+          <div class="cp-wiz-date-grid">
+            <div class="cp-field">
+              <label class="cp-label" for="wiz-date">Fecha preferida *</label>
+              <input type="date" id="wiz-date" class="cp-input tabular">
+              <p id="wiz-date-note" class="cp-hint"></p>
+            </div>
+            <div class="cp-field">
+              <span class="cp-label">Horario disponible *</span>
+              <div class="cp-slot-grid" id="wiz-time-slots">
+                ${['09:30 AM', '11:00 AM', '02:00 PM', '03:30 PM', '05:00 PM'].map(t => `
+                  <button type="button" class="cp-slot-pill" data-slot="${t}">${t}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="cp-wiz-pane" data-wiz-pane="3" hidden>
+          <div class="cp-wiz-pane-head">
+            <h3>Paso 03 — Tus datos de contacto</h3>
+          </div>
+          <div class="cp-form-grid">
+            <div class="cp-field-row">
+              <div class="cp-field">
+                <label class="cp-label" for="wiz-name">Nombre completo *</label>
+                <input type="text" id="wiz-name" class="cp-input" placeholder="Tu nombre" autocomplete="name">
+              </div>
+              <div class="cp-field">
+                <label class="cp-label" for="wiz-phone">Teléfono o WhatsApp *</label>
+                <input type="tel" id="wiz-phone" class="cp-input" placeholder="+1 (809) 555-0000" autocomplete="tel">
+              </div>
+            </div>
+            <div class="cp-field-row">
+              <div class="cp-field">
+                <label class="cp-label" for="wiz-email">Correo electrónico (opcional)</label>
+                <input type="email" id="wiz-email" class="cp-input" placeholder="correo@ejemplo.com" autocomplete="email">
+              </div>
+              <div class="cp-field">
+                <label class="cp-label" for="wiz-notes">Preferencia adicional (opcional)</label>
+                <input type="text" id="wiz-notes" class="cp-input" placeholder="Ej. Prueba en ruta o revisión en taller">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="cp-wiz-pane" data-wiz-pane="4" hidden>
+          <div class="cp-wiz-pane-head">
+            <h3>Paso 04 — Confirma tu solicitud</h3>
+          </div>
+          <div id="wiz-summary" class="cp-wiz-summary"></div>
+          <div id="wiz-feedback" class="cp-feedback" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="cp-wiz-footer">
+        <button type="button" class="cp-btn-secondary" id="wiz-prev" disabled>${icons.arrowLeft(14)} Anterior</button>
+        <div class="cp-wiz-status-err" id="wiz-step-err" aria-live="polite"></div>
+        <button type="button" class="cp-btn-primary" id="wiz-next">Continuar ${icons.arrowRight(14)}</button>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function wireAgendarCita(root, allVehicles = []) {
+  const avail = allVehicles.filter(v => v.status !== 'sold');
+  const state = {
+    step: 1,
+    vehicleId: avail[0]?.id || '',
+    date: '',
+    time: '',
+    name: '',
+    phone: '',
+    email: '',
+    notes: ''
+  };
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const dateInput = document.getElementById('wiz-date');
+  if (dateInput) {
+    dateInput.min = todayStr;
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+    dateInput.value = tomorrow;
+    state.date = tomorrow;
+  }
+
+  const vehGrid = document.getElementById('wiz-veh-grid');
+  const searchEl = document.getElementById('wiz-veh-search');
+  const errEl = document.getElementById('wiz-step-err');
+  const prevBtn = document.getElementById('wiz-prev');
+  const nextBtn = document.getElementById('wiz-next');
+
+  function renderVehGrid(query = '') {
+    if (!vehGrid) return;
+    const q = query.trim().toLowerCase();
+    const list = avail.filter(v => !q || `${v.year} ${v.brand} ${v.model}`.toLowerCase().includes(q));
+    if (!list.length) {
+      vehGrid.innerHTML = `<p class="cp-hint">No encontramos unidades disponibles con ese criterio.</p>`;
+      return;
+    }
+    vehGrid.innerHTML = list.slice(0, 8).map(v => `
+      <button type="button" class="cp-wiz-veh-card${v.id === state.vehicleId ? ' is-selected' : ''}" data-wiz-veh="${v.id}">
+        <img src="${v.images?.[0]?.image_url || ''}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">
+        <div class="cp-wiz-veh-info">
+          <span class="cp-comp-brand">${v.brand} · ${v.year}</span>
+          <strong>${v.model}</strong>
+          <span class="tabular">${formatPrice(v.price)}</span>
+        </div>
+      </button>`).join('');
+    vehGrid.querySelectorAll('[data-wiz-veh]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.vehicleId = btn.dataset.wizVeh;
+        renderVehGrid(searchEl?.value || '');
+      });
+    });
+  }
+
+  searchEl?.addEventListener('input', () => renderVehGrid(searchEl.value));
+
+  dateInput?.addEventListener('change', () => {
+    state.date = dateInput.value;
+    const note = document.getElementById('wiz-date-note');
+    if (note && state.date) {
+      const day = new Date(state.date + 'T12:00:00').getDay();
+      note.textContent = day === 0
+        ? 'Domingos atendemos únicamente con cita previa confirmada.'
+        : 'Horario habitual disponible sujeto a confirmación.';
+    }
+  });
+
+  root.querySelectorAll('#wiz-time-slots .cp-slot-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.time = btn.dataset.slot;
+      root.querySelectorAll('#wiz-time-slots .cp-slot-pill').forEach(b => b.classList.toggle('is-active', b === btn));
+    });
+  });
+
+  function renderSummary() {
+    const sumEl = document.getElementById('wiz-summary');
+    if (!sumEl) return;
+    const v = allVehicles.find(item => item.id === state.vehicleId);
+    sumEl.innerHTML = `
+      <div class="cp-wiz-sum-grid">
+        <div class="cp-wiz-sum-veh">
+          ${v?.images?.[0]?.image_url ? `<img src="${v.images[0].image_url}" alt="${v.brand} ${v.model}">` : ''}
+          <div>
+            <span class="cp-comp-brand">${v ? `${v.brand} · ${v.year}` : 'Unidad seleccionada'}</span>
+            <strong>${v ? v.model : '—'}</strong>
+            <span class="tabular">${v ? formatPrice(v.price) : ''}</span>
+          </div>
+        </div>
+        <dl class="cp-wiz-sum-meta">
+          <div><dt>Fecha y horario</dt><dd class="tabular">${state.date || '—'} · ${state.time || '—'}</dd></div>
+          <div><dt>Solicitante</dt><dd>${state.name}</dd></div>
+          <div><dt>Contacto</dt><dd>${state.phone}${state.email ? ` · ${state.email}` : ''}</dd></div>
+          ${state.notes ? `<div><dt>Notas</dt><dd>${state.notes}</dd></div>` : ''}
+        </dl>
+      </div>
+      <p class="cp-hint" style="margin-top:12px;">La disponibilidad final será confirmada manualmente por un asesor de Apex Motors.</p>`;
+  }
+
+  function goTo(stepNum) {
+    state.step = stepNum;
+    if (errEl) errEl.textContent = '';
+    root.querySelectorAll('[data-wiz-pane]').forEach(p => {
+      p.hidden = Number(p.dataset.wizPane) !== state.step;
+    });
+    root.querySelectorAll('[data-wiz-jump]').forEach(b => {
+      const n = Number(b.dataset.wizJump);
+      b.classList.toggle('is-active', n === state.step);
+      b.classList.toggle('is-done', n < state.step);
+    });
+    if (prevBtn) prevBtn.disabled = state.step === 1;
+    if (nextBtn) {
+      nextBtn.innerHTML = state.step === 4
+        ? `Confirmar solicitud ${icons.check(14)}`
+        : `Continuar ${icons.arrowRight(14)}`;
+    }
+    if (state.step === 4) renderSummary();
+  }
+
+  function validateCurrent() {
+    if (state.step === 1 && !state.vehicleId) return 'Selecciona una unidad para continuar.';
+    if (state.step === 2 && (!state.date || !state.time)) return 'Elige una fecha y un horario.';
+    if (state.step === 3) {
+      state.name = document.getElementById('wiz-name')?.value?.trim() || '';
+      state.phone = document.getElementById('wiz-phone')?.value?.trim() || '';
+      state.email = document.getElementById('wiz-email')?.value?.trim() || '';
+      state.notes = document.getElementById('wiz-notes')?.value?.trim() || '';
+      if (!state.name || !state.phone) return 'Ingresa tu nombre y teléfono o WhatsApp.';
+    }
+    return '';
+  }
+
+  nextBtn?.addEventListener('click', async () => {
+    if (state.step < 4) {
+      const err = validateCurrent();
+      if (err) { if (errEl) errEl.textContent = err; return; }
+      goTo(state.step + 1);
+      return;
+    }
+
+    const fb = document.getElementById('wiz-feedback');
+    const v = allVehicles.find(item => item.id === state.vehicleId);
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'Enviando…';
+    try {
+      await apiFetch('/api/leads', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: state.name,
+          phone: state.phone,
+          email: state.email,
+          vehicle_id: state.vehicleId || null,
+          lead_type: 'visit',
+          message: `[TEST DRIVE] ${v ? `${v.year} ${v.brand} ${v.model}` : ''} — Fecha: ${state.date} ${state.time}${state.notes ? ` — Notas: ${state.notes}` : ''}`
+        })
+      });
+      if (fb) fb.innerHTML = `<p class="cp-msg-ok">Solicitud de cita registrada. Un asesor confirmará tu horario a la brevedad.</p>`;
+      nextBtn.textContent = 'Cita solicitada';
+    } catch (err) {
+      if (fb) fb.innerHTML = `<p class="cp-msg-err">${err.message}</p>`;
+      nextBtn.disabled = false;
+      nextBtn.innerHTML = `Confirmar solicitud ${icons.check(14)}`;
+    }
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    if (state.step > 1) goTo(state.step - 1);
+  });
+
+  root.querySelectorAll('[data-wiz-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = Number(btn.dataset.wizJump);
+      if (target < state.step) goTo(target);
+    });
+  });
+
+  renderVehGrid();
+}
+
+/* ============================================================================
+   PROCESO DE COMPRA VISUAL (#proceso) — Crisp White Interactive Timeline
+   ============================================================================ */
+function procesoCompraSectionHTML() {
+  const stages = [
+    { num: '01', icon: icons.search(18), title: 'Explora el inventario', desc: 'Filtra unidades certificadas por marca, carrocería, año y presupuesto.', cta: 'Ver inventario', target: 'inventario' },
+    { num: '02', icon: icons.compare(18), title: 'Selecciona y compara', desc: 'Guarda tus favoritos y compara especificaciones lado a lado.', cta: 'Ir al comparador', target: 'comparador' },
+    { num: '03', icon: icons.calendar(18), title: 'Coordina tu visita', desc: 'Agenda un test drive privado en showroom en menos de un minuto.', cta: 'Agendar cita', target: 'agendar-cita' },
+    { num: '04', icon: icons.trendingUp(18), title: 'Evalúa opciones de pago', desc: 'Simula tu cuota o solicita tasación presencial por tu vehículo actual.', cta: 'Simular financiamiento', target: 'financiamiento' },
+    { num: '05', icon: icons.fileText(18), title: 'Completa la documentación', desc: 'Nuestro equipo gestiona traspaso, verificación y trámites bancarios.', cta: 'Ver preguntas frecuentes', target: 'nosotros' },
+    { num: '06', icon: icons.key(18), title: 'Recibe tu vehículo', desc: 'Entrega en galería o coordinada a domicilio con respaldo mecánico de 90 días.', cta: 'Contactar asesor', target: 'contacto' }
   ];
 
   return `
-<section id="nosotros" class="cp-section cp-section--white" aria-label="Sobre nosotros">
+<section id="proceso" class="cp-section cp-section--white" aria-label="Proceso de compra">
+  <div class="cp-container">
+    <div class="cp-head reveal">
+      <div>
+        <span class="cp-eyebrow">Experiencia Guiada</span>
+        <h2 class="cp-title">Tu Compra en 6 Etapas</h2>
+      </div>
+    </div>
+
+    <div class="cp-timeline reveal" id="process-timeline">
+      <div class="cp-tl-track" role="tablist" aria-label="Etapas de compra">
+        ${stages.map((st, idx) => `
+          <button type="button" class="cp-tl-node${idx === 0 ? ' is-active' : ''}" data-tl-idx="${idx}" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}">
+            <span class="cp-tl-dot tabular">${st.num}</span>
+            <span class="cp-tl-name">${st.title}</span>
+          </button>`).join('')}
+      </div>
+
+      <div class="cp-tl-stage-card" id="process-stage-detail" aria-live="polite">
+        ${stages.map((st, idx) => `
+          <div class="cp-tl-detail" data-tl-panel="${idx}" ${idx === 0 ? '' : 'hidden'}>
+            <div class="cp-tl-detail-left">
+              <span class="cp-tl-icon-badge">${st.icon}</span>
+              <div>
+                <span class="cp-eyebrow">Etapa ${st.num}</span>
+                <h3>${st.title}</h3>
+                <p>${st.desc}</p>
+              </div>
+            </div>
+            <a href="#${st.target}" class="cp-btn-primary" data-scroll="${st.target}">${st.cta} ${icons.arrowRight(14)}</a>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function wireProcesoCompra(root) {
+  root.querySelectorAll('[data-tl-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.tlIdx;
+      root.querySelectorAll('[data-tl-idx]').forEach(b => {
+        const on = b.dataset.tlIdx === idx;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      root.querySelectorAll('[data-tl-panel]').forEach(p => {
+        p.hidden = p.dataset.tlPanel !== idx;
+      });
+    });
+  });
+}
+
+/* ============================================================================
+   TRADE-IN / RECIBIMOS TU VEHÍCULO (#trade-in) — Cool Graphite Tint
+   ============================================================================ */
+function tradeInSectionHTML() {
+  return `
+<section id="trade-in" class="cp-section cp-section--graphite" aria-label="Recibimos tu vehículo">
+  <div class="cp-container">
+    <div class="cp-two-col cp-trade-grid">
+      <div class="reveal">
+        <span class="cp-eyebrow">Trade-In</span>
+        <h2 class="cp-title">Entrega tu Vehículo como Inicial</h2>
+        <p class="cp-lead" style="margin-top:12px;">
+          Evaluamos tu unidad actual para aplicarla directamente a la compra de tu próximo vehículo.
+        </p>
+
+        <div class="cp-trade-points">
+          <div class="cp-trade-point">
+            <span>${icons.shield(17)}</span>
+            <div><strong>Inspección presencial</strong><small>La valoración definitiva se realiza tras revisión técnica física.</small></div>
+          </div>
+          <div class="cp-trade-point">
+            <span>${icons.trendingUp(17)}</span>
+            <div><strong>Aplicación inmediata</strong><small>Usa el valor acordado como parte del pago o inicial.</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cp-card reveal">
+        <span class="cp-eyebrow">Solicitud de Tasación</span>
+        <h3 class="cp-card-title">Datos de tu Unidad</h3>
+        <form id="tradein-form" novalidate class="cp-form-grid">
+          <div class="cp-field-row">
+            <div class="cp-field">
+              <label class="cp-label" for="ti-brand">Marca *</label>
+              <input type="text" id="ti-brand" name="brand" class="cp-input" required placeholder="Ej. Toyota">
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="ti-model">Modelo *</label>
+              <input type="text" id="ti-model" name="model" class="cp-input" required placeholder="Ej. RAV4 Limited">
+            </div>
+          </div>
+          <div class="cp-field-row">
+            <div class="cp-field">
+              <label class="cp-label" for="ti-year">Año *</label>
+              <input type="number" id="ti-year" name="year" class="cp-input tabular" required min="1995" max="2027" placeholder="2021">
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="ti-km">Kilometraje *</label>
+              <input type="number" id="ti-km" name="mileage" class="cp-input tabular" required min="0" placeholder="45000">
+            </div>
+          </div>
+          <div class="cp-field">
+            <span class="cp-label">Condición general</span>
+            <div class="cp-pill-group" id="ti-condition-pills">
+              ${['Excelente', 'Muy buena', 'Buena', 'Requiere detalles'].map((c, i) => `
+                <button type="button" class="cp-term-pill cp-term-pill--light${i === 0 ? ' is-active' : ''}" data-cond="${c}">${c}</button>`).join('')}
+            </div>
+            <input type="hidden" id="ti-condition" value="Excelente">
+          </div>
+          <div class="cp-field-row">
+            <div class="cp-field">
+              <label class="cp-label" for="ti-name">Tu nombre *</label>
+              <input type="text" id="ti-name" name="name" class="cp-input" required placeholder="Nombre completo">
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="ti-phone">Teléfono / WhatsApp *</label>
+              <input type="tel" id="ti-phone" name="phone" class="cp-input" required placeholder="+1 (809) 555-0000">
+            </div>
+          </div>
+          <button type="submit" class="cp-btn-primary" id="ti-submit">Solicitar tasación presencial</button>
+          <div id="ti-feedback" class="cp-feedback" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function wireTradeInForm(root) {
+  root.querySelectorAll('#ti-condition-pills .cp-term-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const condEl = document.getElementById('ti-condition');
+      if (condEl) condEl.value = btn.dataset.cond;
+      root.querySelectorAll('#ti-condition-pills .cp-term-pill').forEach(b => b.classList.toggle('is-active', b === btn));
+    });
+  });
+
+  document.getElementById('tradein-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const submit = document.getElementById('ti-submit');
+    const feedback = document.getElementById('ti-feedback');
+    const brand = form.querySelector('[name="brand"]').value.trim();
+    const model = form.querySelector('[name="model"]').value.trim();
+    const year = form.querySelector('[name="year"]').value.trim();
+    const mileage = form.querySelector('[name="mileage"]').value.trim();
+    const name = form.querySelector('[name="name"]').value.trim();
+    const phone = form.querySelector('[name="phone"]').value.trim();
+    const cond = document.getElementById('ti-condition')?.value || 'Excelente';
+
+    if (!brand || !model || !year || !name || !phone) {
+      feedback.innerHTML = `<p class="cp-msg-err">Completa marca, modelo, año, nombre y teléfono.</p>`;
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Enviando…';
+    try {
+      await apiFetch('/api/leads', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          phone,
+          lead_type: 'contact',
+          message: `[TRADE-IN] ${year} ${brand} ${model} — ${mileage || 'N/D'} km — Condición: ${cond}`
+        })
+      });
+      feedback.innerHTML = `<p class="cp-msg-ok">Solicitud recibida. Coordinaremos la inspección presencial para entregarte una oferta formal.</p>`;
+      form.reset();
+      submit.textContent = 'Solicitud enviada';
+    } catch (err) {
+      feedback.innerHTML = `<p class="cp-msg-err">${err.message}</p>`;
+      submit.disabled = false;
+      submit.textContent = 'Solicitar tasación presencial';
+    }
+  });
+}
+
+/* ============================================================================
+   NOSOTROS + FAQ INTERACTIVO (#nosotros) — Clean Smoke
+   ============================================================================ */
+function nosotrosSectionHTML() {
+  const pillars = [
+    { num: '01', t: 'Transparencia Documentada', d: 'Historial verificado y kilometraje certificado en cada unidad.' },
+    { num: '02', t: 'Inspección de 150 Puntos', d: 'Auditoría técnica especializada antes de ingresar al showroom.' },
+    { num: '03', t: 'Respaldo de 90 Días', d: 'Cobertura sobre tren motriz y sistemas principales.' },
+    { num: '04', t: 'Curaduría Selectiva', d: 'Configuraciones y versiones con alto valor de reventa.' },
+    { num: '05', t: 'Movilidad Eficiente', d: 'Portafolio creciente de motorizaciones híbridas y mild-hybrid.' },
+    { num: '06', t: 'Atención Privada', d: 'Citas en showroom o entrega coordinada con total discreción.' }
+  ];
+
+  const faqCategories = [
+    {
+      id: 'compra',
+      label: 'Compra y Garantía',
+      items: [
+        { q: '¿Qué incluye la inspección de 150 puntos?', a: 'Cada vehículo pasa por revisión mecánica, electrónica, tren motriz, carrocería y verificación documental antes de su publicación.' },
+        { q: '¿Qué cobertura ofrece el respaldo mecánico?', a: 'Nuestras unidades cuentan con respaldo mecánico de 90 días sobre tren motriz y sistemas principales según los términos de entrega.' },
+        { q: '¿Se puede realizar una revisión con mecánico externo?', a: 'Sí, coordinamos citas privadas en showroom para que tú o tu técnico de confianza evalúen la unidad.' }
+      ]
+    },
+    {
+      id: 'financiamiento',
+      label: 'Financiamiento',
+      items: [
+        { q: '¿Los cálculos de la web son una aprobación bancaria?', a: 'No. La calculadora ofrece estimaciones referenciales. Las tasas, plazos y aprobación definitiva dependen de la entidad financiera.' },
+        { q: '¿En qué tiempo reciben respuesta las pre-solicitudes?', a: 'Nuestro equipo financiero revisa tu perfil y coordina respuesta preliminar en menos de 24 horas hábiles.' }
+      ]
+    },
+    {
+      id: 'citas',
+      label: 'Test Drive y Trade-In',
+      items: [
+        { q: '¿Cómo se confirman los horarios de test drive?', a: 'Al enviar tu reserva guiada, un asesor valida manualmente la disponibilidad de la unidad y confirma tu cita por teléfono o WhatsApp.' },
+        { q: '¿Aceptan vehículos usados como parte del pago?', a: 'Sí. Completa el formulario de Trade-In y coordinaremos una inspección física presencial para emitir una tasación formal.' }
+      ]
+    }
+  ];
+
+  return `
+<section id="nosotros" class="cp-section cp-section--smoke" aria-label="Sobre nosotros y preguntas frecuentes">
   <div class="cp-container">
     <div class="cp-head reveal">
       <div>
         <span class="cp-eyebrow">Nuestra Filosofía</span>
         <h2 class="cp-title">Excelencia Automotriz sin Concesiones</h2>
-        <p class="cp-lead">
-          Más de quince años redefiniendo la adquisición de vehículos de alta gama con rigor técnico y trato directo.
-        </p>
       </div>
       <div class="cp-head-pills">
         <div class="cp-metric-pill">
@@ -1105,10 +1978,7 @@ function nosotrosSectionHTML() {
         <span class="cp-eyebrow">El Origen</span>
         <h3 class="cp-story-title">Cada vehículo cuenta una historia de ingeniería.</h3>
         <p class="cp-story-p">
-          Apex Motors nació con el propósito de transformar la compra de un automóvil premium en una experiencia transparente, serena y libre de fricciones.
-        </p>
-        <p class="cp-story-p">
-          Nuestro equipo audita cada unidad en taller especializado antes de presentarla en galería, garantizando que el estado estético y mecánico esté a la altura de las expectativas más exigentes.
+          Auditamos cada unidad en taller especializado antes de presentarla en galería, garantizando transparencia documental y estado mecánico superior.
         </p>
       </div>
       <div class="cp-story-media">
@@ -1117,10 +1987,6 @@ function nosotrosSectionHTML() {
     </div>
 
     <div class="cp-pillars-wrap">
-      <div class="cp-subhead reveal">
-        <span class="cp-eyebrow">Principios</span>
-        <h3 class="cp-subtitle">Nuestros Pilares</h3>
-      </div>
       <div class="cp-pillars reveal" role="list">
         ${pillars.map(p => `
           <div class="cp-pillar" role="listitem">
@@ -1131,80 +1997,121 @@ function nosotrosSectionHTML() {
       </div>
     </div>
 
-    <div>
-      <div class="cp-subhead reveal">
-        <span class="cp-eyebrow">Dirección (Demo)</span>
-        <h3 class="cp-subtitle">Equipo Especialista</h3>
+    <!-- INTERACTIVE CATEGORIZED FAQ -->
+    <div class="cp-faq-wrap reveal" id="faq-section">
+      <div class="cp-faq-head">
+        <div>
+          <span class="cp-eyebrow">Respuestas Claras</span>
+          <h3 class="cp-subtitle">Preguntas Frecuentes</h3>
+        </div>
+        <div class="cp-seg-tabs" role="tablist" aria-label="Categorías de preguntas frecuentes">
+          ${faqCategories.map((c, idx) => `
+            <button type="button" class="cp-seg-tab${idx === 0 ? ' is-active' : ''}" data-faq-cat="${c.id}" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}">${c.label}</button>`).join('')}
+        </div>
       </div>
-      <div class="cp-team-grid" role="list">
-        ${[
-          { name: 'Alejandro Morales', role: 'Director General', code: '01' },
-          { name: 'Sofía Ramírez', role: 'Gerente Comercial', code: '02' },
-          { name: 'Carlos Peña', role: 'Asesor Senior', code: '03' },
-          { name: 'Valentina Cruz', role: 'Dirección Financiera', code: '04' }
-        ].map((m, idx) => `
-          <div class="cp-team-card reveal" role="listitem" style="--stagger:${idx};">
-            <span class="cp-team-code tabular">${m.code}</span>
-            <p class="cp-team-name">${m.name}</p>
-            <p class="cp-team-role">${m.role}</p>
-          </div>`).join('')}
-      </div>
+
+      ${faqCategories.map((c, idx) => `
+        <div class="cp-faq-list" data-faq-panel="${c.id}" ${idx === 0 ? '' : 'hidden'}>
+          ${c.items.map((item, qIdx) => `
+            <div class="cp-faq-item${qIdx === 0 ? ' is-open' : ''}">
+              <button type="button" class="cp-faq-q" aria-expanded="${qIdx === 0 ? 'true' : 'false'}">
+                <span>${item.q}</span>
+                ${icons.chevronDown(16)}
+              </button>
+              <div class="cp-faq-a"${qIdx === 0 ? '' : ' hidden'}>
+                <p>${item.a}</p>
+              </div>
+            </div>`).join('')}
+        </div>`).join('')}
     </div>
   </div>
 </section>`;
 }
 
+function wireFaq(root) {
+  root.querySelectorAll('[data-faq-cat]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const cat = tab.dataset.faqCat;
+      root.querySelectorAll('[data-faq-cat]').forEach(t => {
+        const on = t.dataset.faqCat === cat;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      root.querySelectorAll('[data-faq-panel]').forEach(p => {
+        p.hidden = p.dataset.faqPanel !== cat;
+      });
+    });
+  });
+
+  root.querySelectorAll('.cp-faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.cp-faq-item');
+      const answer = item?.querySelector('.cp-faq-a');
+      const willOpen = !item?.classList.contains('is-open');
+      item?.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (answer) answer.hidden = !willOpen;
+    });
+  });
+}
+
 /* ============================================================================
-   CONTACTO SECTION (CLEAN PREMIUM)
+   CONTACTO SECTION (#contacto) — Deep Charcoal Architectural
    ============================================================================ */
 function contactoSectionHTML(s) {
   const waHref = `https://wa.me/${s.whatsapp_number}?text=${encodeURIComponent('Hola, me gustaría recibir información sobre sus vehículos disponibles.')}`;
+  const socials = [
+    { name: 'Instagram', url: s.social_links?.instagram },
+    { name: 'Facebook', url: s.social_links?.facebook },
+    { name: 'YouTube', url: s.social_links?.youtube }
+  ].filter(item => item.url && item.url !== '#');
 
   return `
-<section id="contacto" class="cp-section cp-section--smoke" aria-label="Contacto">
+<section id="contacto" class="cp-section cp-section--charcoal" aria-label="Contacto">
   <div class="cp-container">
     <div class="cp-head reveal">
       <div>
-        <span class="cp-eyebrow">Atención Directa</span>
-        <h2 class="cp-title">Visítanos o Escríbenos</h2>
-        <p class="cp-lead">
-          Coordinamos visitas privadas en nuestro showroom y asesoría remota inmediata.
-        </p>
+        <span class="cp-eyebrow cp-eyebrow--light">Atención Directa</span>
+        <h2 class="cp-title cp-title--light">Visítanos o Escríbenos</h2>
+      </div>
+      <div class="cp-contact-quick-cta">
+        <a href="${waHref}" target="_blank" rel="noopener" class="cp-btn-accent">${icons.whatsapp(16)} WhatsApp Directo</a>
+        <a href="tel:${s.phone}" class="cp-btn-ghost-light">${icons.phone(15)} Llamar ahora</a>
       </div>
     </div>
 
     <div class="cp-two-col">
       <div class="cp-stack">
-        <div class="cp-card reveal">
-          <span class="cp-eyebrow">Showroom</span>
-          <h3 class="cp-card-title">Información de Contacto</h3>
-          <dl class="cp-contact-list">
+        <div class="cp-card cp-card--charcoal reveal">
+          <span class="cp-eyebrow cp-eyebrow--light">Showroom</span>
+          <h3 class="cp-card-title cp-card-title--light">Información de Contacto</h3>
+          <dl class="cp-contact-list cp-contact-list--dark">
             <div class="cp-contact-item">
-              <span class="cp-contact-icon">${icons.mapPin(17)}</span>
+              <span class="cp-contact-icon cp-contact-icon--dark">${icons.mapPin(17)}</span>
               <div>
-                <dt class="cp-label">Dirección</dt>
-                <dd class="cp-contact-val">${s.address}</dd>
+                <dt class="cp-label cp-label--light">Dirección</dt>
+                <dd class="cp-contact-val cp-contact-val--light">${s.address}</dd>
               </div>
             </div>
             <div class="cp-contact-item">
-              <span class="cp-contact-icon">${icons.phone(17)}</span>
+              <span class="cp-contact-icon cp-contact-icon--dark">${icons.phone(17)}</span>
               <div>
-                <dt class="cp-label">Teléfono</dt>
-                <dd class="cp-contact-val"><a href="tel:${s.phone}">${s.phone}</a></dd>
+                <dt class="cp-label cp-label--light">Teléfono</dt>
+                <dd class="cp-contact-val cp-contact-val--light"><a href="tel:${s.phone}">${s.phone}</a></dd>
               </div>
             </div>
             <div class="cp-contact-item">
-              <span class="cp-contact-icon">${icons.mail(17)}</span>
+              <span class="cp-contact-icon cp-contact-icon--dark">${icons.mail(17)}</span>
               <div>
-                <dt class="cp-label">Correo electrónico</dt>
-                <dd class="cp-contact-val"><a href="mailto:${s.email}">${s.email}</a></dd>
+                <dt class="cp-label cp-label--light">Correo electrónico</dt>
+                <dd class="cp-contact-val cp-contact-val--light"><a href="mailto:${s.email}">${s.email}</a></dd>
               </div>
             </div>
             <div class="cp-contact-item">
-              <span class="cp-contact-icon">${icons.clock(17)}</span>
+              <span class="cp-contact-icon cp-contact-icon--dark">${icons.clock(17)}</span>
               <div>
-                <dt class="cp-label">Horarios</dt>
-                <dd class="cp-contact-val cp-contact-hours">
+                <dt class="cp-label cp-label--light">Horarios</dt>
+                <dd class="cp-contact-val cp-contact-val--light cp-contact-hours">
                   Lunes – Viernes: ${s.business_hours?.weekdays || '9:00 AM – 7:00 PM'}<br>
                   Sábado: ${s.business_hours?.saturday || '9:00 AM – 5:00 PM'}<br>
                   Domingo: ${s.business_hours?.sunday || 'Cita previa'}
@@ -1213,14 +2120,17 @@ function contactoSectionHTML(s) {
             </div>
           </dl>
 
-          <div class="cp-contact-actions">
-            <a href="${waHref}" target="_blank" rel="noopener" class="cp-btn-primary">${icons.whatsapp(16)} Escribir por WhatsApp</a>
-            <a href="tel:${s.phone}" class="cp-btn-secondary">${icons.phone(15)} Llamar ahora</a>
-          </div>
+          ${socials.length ? `
+            <div class="cp-social-strip">
+              <span class="cp-label cp-label--light">Canales Oficiales</span>
+              <div class="cp-social-links">
+                ${socials.map(soc => `<a href="${soc.url}" target="_blank" rel="noopener" class="cp-social-pill">${soc.name} ${icons.arrowRight(12)}</a>`).join('')}
+              </div>
+            </div>` : ''}
         </div>
 
-        <div class="cp-card cp-map-card reveal">
-          <div class="cp-map-head">
+        <div class="cp-card cp-card--charcoal cp-map-card reveal">
+          <div class="cp-map-head cp-map-head--dark">
             <h4>Ubicación</h4>
             <span>Santo Domingo (Demo)</span>
           </div>
@@ -1232,10 +2142,10 @@ function contactoSectionHTML(s) {
         </div>
       </div>
 
-      <div class="cp-card reveal">
+      <div class="cp-card cp-card--elevated reveal">
         <span class="cp-eyebrow">Mensaje Directo</span>
         <h3 class="cp-card-title">Envíanos una Consulta</h3>
-        <p class="cp-card-sub">¿Buscas un modelo específico o deseas agendar una cita privada?</p>
+        <p class="cp-card-sub">¿Buscas un modelo específico o necesitas asesoría personalizada?</p>
         <form id="contact-form" novalidate class="cp-form-grid">
           <div class="cp-field">
             <label class="cp-label" for="c-name">Nombre completo *</label>

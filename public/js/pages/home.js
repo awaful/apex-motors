@@ -561,95 +561,73 @@ function catalogCardHTML(v, unitNum = 1) {
   const photoCount = v.images?.length || 0;
   const statusLabel = getStatusLabel(v.status);
   const isSold = v.status === 'sold';
+  const isReserved = v.status === 'reserved';
   const s = getSettings();
-  const waMsg = encodeURIComponent(`Hola, estoy interesado en el ${v.year} ${v.brand} ${v.model} ${v.version || ''}. ¿Podrían darme más información?`);
+  const waMsg = encodeURIComponent(`Hola, estoy interesado en el ${v.year} ${v.brand} ${v.model}${v.version ? ' ' + v.version : ''}. ¿Podrían darme más información?`);
   const unitCode = `AM-${String(unitNum).padStart(2, '0')}`;
-  const estPrincipal = Number(v.price || 0) * 0.8;
-  const estRate = 0.01;
-  const estMonthly = Math.ceil(estPrincipal * (estRate * Math.pow(1 + estRate, 60)) / (Math.pow(1 + estRate, 60) - 1));
+  const tint = v.hero_color || '#1a2435';
+  const km = formatMileage(v.mileage);
+  const txShort = (v.transmission || '').split(' ')[0];
 
   return `
-<article class="apex-vmod reveal" role="listitem">
-  <a href="/inventario/${v.slug}" class="apex-vmod-stage" data-nav-to="/inventario/${v.slug}" style="--stage-tint:${v.hero_color || '#1f2937'};">
-    <div class="apex-vmod-ambient" aria-hidden="true"></div>
-    ${img
-      ? `<img class="apex-vmod-img" src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">`
-      : `<div class="apex-vmod-empty">Fotografía pendiente</div>`
-    }
-    <div class="apex-vmod-scrim" aria-hidden="true"></div>
+<article class="vcard reveal" role="listitem">
 
-    <div class="apex-vmod-hud">
-      <div class="apex-vmod-hud-left">
-        <span class="apex-vmod-code tabular">${unitCode}</span>
-        <span class="apex-vmod-sep" aria-hidden="true"></span>
-        <span class="apex-vmod-cat">${v.body_type || 'Showroom'}</span>
-      </div>
-      <div class="apex-vmod-hud-right">
-        ${photoCount > 1 ? `<span class="apex-vmod-photos tabular" title="${photoCount} fotografías">${localIcons.camera(12)} ${photoCount}</span>` : ''}
-        <span class="apex-vmod-status apex-vmod-status--${v.status}">
-          <span class="apex-vmod-status-dot" aria-hidden="true"></span>
-          ${statusLabel}
-        </span>
-      </div>
+  <!-- IMAGE STAGE -->
+  <a href="/inventario/${v.slug}" class="vcard-stage" data-nav-to="/inventario/${v.slug}" style="--vtint:${tint};">
+    <div class="vcard-ambient" aria-hidden="true"></div>
+    ${img
+      ? `<img class="vcard-img" src="${img}" alt="${v.year} ${v.brand} ${v.model}" loading="lazy">`
+      : `<div class="vcard-no-img">${icons.camera(20)}<span>Sin fotografía</span></div>`
+    }
+    <div class="vcard-scrim" aria-hidden="true"></div>
+
+    <!-- top bar: unit code + status -->
+    <div class="vcard-topbar">
+      <span class="vcard-unit">${unitCode}</span>
+      <span class="vcard-badge vcard-badge--${v.status}">
+        <span class="vcard-dot" aria-hidden="true"></span>${statusLabel}
+      </span>
     </div>
 
-    <div class="apex-vmod-identity">
-      <div class="apex-vmod-brand-row">
-        <span class="apex-vmod-red-rule" aria-hidden="true"></span>
-        <span class="apex-vmod-brand">${v.brand}</span>
-      </div>
-      <h3 class="apex-vmod-model">${v.model}</h3>
-      <p class="apex-vmod-version">${v.version || v.body_type}</p>
+    <!-- photo count chip -->
+    ${photoCount > 1
+      ? `<span class="vcard-photocount" aria-hidden="true">${localIcons.camera(10)} ${photoCount}</span>`
+      : ''}
+
+    <!-- identity overlay anchored to bottom of stage -->
+    <div class="vcard-overlay">
+      <p class="vcard-brand-eyebrow">${v.brand}</p>
+      <h3 class="vcard-model-name">${v.model}</h3>
+      ${v.version ? `<p class="vcard-version-line">${v.version}</p>` : ''}
     </div>
   </a>
 
-  <div class="apex-vmod-telemetry tabular" aria-label="Especificaciones técnicas">
-    <div class="apex-vmod-spec">
-      <span class="apex-vmod-spec-label">${icons.calendar(12)} Año</span>
-      <strong class="apex-vmod-spec-val">${v.year}</strong>
-    </div>
-    <div class="apex-vmod-spec">
-      <span class="apex-vmod-spec-label">${icons.gauge(12)} Recorrido</span>
-      <strong class="apex-vmod-spec-val">${formatMileage(v.mileage)}</strong>
-    </div>
-    <div class="apex-vmod-spec">
-      <span class="apex-vmod-spec-label">${icons.cog(12)} Caja</span>
-      <strong class="apex-vmod-spec-val">${v.transmission.split(' ')[0]}</strong>
-    </div>
-    <div class="apex-vmod-spec">
-      <span class="apex-vmod-spec-label">${icons.fuel(12)} Energía</span>
-      <strong class="apex-vmod-spec-val">${v.fuel_type}</strong>
-    </div>
-    <div class="apex-vmod-spec apex-vmod-spec--engine">
-      <span class="apex-vmod-spec-label">${icons.zap(12)} Motor</span>
-      <strong class="apex-vmod-spec-val">${v.engine || 'N/D'}</strong>
-    </div>
+  <!-- SPECS STRIP -->
+  <div class="vcard-specs" aria-label="Especificaciones">
+    <span class="vcard-spec">${icons.calendar(11)}<span>${v.year}</span></span>
+    <span class="vcard-spec-div" aria-hidden="true"></span>
+    <span class="vcard-spec">${icons.gauge(11)}<span>${km}</span></span>
+    <span class="vcard-spec-div" aria-hidden="true"></span>
+    <span class="vcard-spec">${icons.cog(11)}<span>${txShort}</span></span>
+    <span class="vcard-spec-div" aria-hidden="true"></span>
+    <span class="vcard-spec">${icons.fuel(11)}<span>${v.fuel_type}</span></span>
+    ${v.engine ? `<span class="vcard-spec-div" aria-hidden="true"></span><span class="vcard-spec">${icons.zap(11)}<span>${v.engine}</span></span>` : ''}
   </div>
 
-  <div class="apex-vmod-footer">
-    <div class="apex-vmod-price-zone">
-      <span class="apex-vmod-price-kicker">Precio de Showroom</span>
-      <div class="apex-vmod-price-row tabular">
-        <span class="apex-vmod-currency">USD</span>
-        <strong class="apex-vmod-price">$${Number(v.price).toLocaleString('en-US')}</strong>
-      </div>
-      ${!isSold && v.price > 0
-        ? `<p class="apex-vmod-finance tabular">Cuota est. desde <span>USD $${estMonthly.toLocaleString('en-US')}/mes</span></p>`
-        : `<p class="apex-vmod-finance">Unidad no disponible</p>`}
+  <!-- FOOTER: price + actions -->
+  <div class="vcard-footer">
+    <div class="vcard-price-block">
+      <span class="vcard-currency">USD</span>
+      <strong class="vcard-price">$${Number(v.price).toLocaleString('en-US')}</strong>
     </div>
-
-    <div class="apex-vmod-actions">
-      <a href="/inventario/${v.slug}" class="apex-vmod-cta" data-nav-to="/inventario/${v.slug}">
-        <span>Explorar</span>
-        ${icons.arrowRight(14)}
+    <div class="vcard-actions">
+      <a href="/inventario/${v.slug}" class="vcard-cta${isSold || isReserved ? ' vcard-cta--dim' : ''}" data-nav-to="/inventario/${v.slug}">
+        Ver ${icons.arrowRight(13)}
       </a>
-      ${!isSold ? `
-        <a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="apex-vmod-wa" aria-label="Consultar ${v.brand} ${v.model} por WhatsApp">
-          ${icons.whatsapp(14)}
-          <span>Consultar</span>
-        </a>` : ''}
+      ${!isSold ? `<a href="https://wa.me/${s.whatsapp_number}?text=${waMsg}" target="_blank" rel="noopener" class="vcard-wa" aria-label="WhatsApp ${v.brand} ${v.model}">${icons.whatsapp(14)}</a>` : ''}
     </div>
   </div>
+
 </article>`;
 }
 

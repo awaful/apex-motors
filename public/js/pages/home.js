@@ -497,7 +497,7 @@ function inventarioSectionHTML(allVehicles) {
 </section>`;
 }
 
-function catalogCardHTML(v, unitNum = 1, staggerIdx = 0) {
+export function catalogCardHTML(v, unitNum = 1, staggerIdx = 0) {
   const img = v.images?.[0]?.image_url || '';
   const photoCount = v.images?.length || 0;
   const statusLabel = getStatusLabel(v.status);
@@ -826,19 +826,20 @@ function wireInventorySection(root, allVehicles) {
 
 function statsHTML() {
   const stats = [
-    { n: '350+', label: 'Unidades entregadas' },
-    { n: '15', label: 'Años de trayectoria' },
-    { n: '150 pts', label: 'Inspección certificada' },
-    { n: '24 h', label: 'Respuesta financiera' },
+    { n: '350+', label: 'Unidades entregadas', code: '01' },
+    { n: '15', label: 'Años de trayectoria', code: '02' },
+    { n: '150 pts', label: 'Inspección certificada', code: '03' },
+    { n: '24 h', label: 'Respuesta financiera', code: '04' },
   ];
   return `
-<section style="background:var(--bg-void);">
-  <div class="page-section" style="padding-top:64px;padding-bottom:64px;">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle);" role="list">
-      ${stats.map(s => `
-        <div class="reveal" role="listitem" style="background:var(--bg-void);padding:36px 28px;">
-          <p class="tabular" style="font-family:Manrope,Inter,sans-serif;font-size:38px;font-weight:500;letter-spacing:-0.03em;">${s.n}</p>
-          <p style="color:var(--text-secondary);font-size:13px;letter-spacing:.04em;margin-top:8px;">${s.label}</p>
+<section class="cp-section cp-section--white cp-stats-band" aria-label="Indicadores de trayectoria">
+  <div class="cp-container">
+    <div class="cp-stats-grid" role="list">
+      ${stats.map((s, idx) => `
+        <div class="cp-stat-item reveal" role="listitem" style="--stagger:${idx};">
+          <span class="cp-stat-code tabular">${s.code}</span>
+          <p class="cp-stat-num tabular">${s.n}</p>
+          <p class="cp-stat-label">${s.label}</p>
         </div>`).join('')}
     </div>
   </div>
@@ -846,74 +847,80 @@ function statsHTML() {
 }
 
 /* ============================================================================
-   FINANCIAMIENTO SECTION
+   FINANCIAMIENTO SECTION (CLEAN PREMIUM)
    ============================================================================ */
 function financiamientoSectionHTML() {
   return `
-<section id="financiamiento" style="background:var(--bg-gallery);border-top:1px solid var(--border-subtle);scroll-margin-top:72px;" aria-label="Financiamiento">
-  <div class="page-section">
-    <div class="section-header reveal">
+<section id="financiamiento" class="cp-section cp-section--smoke" aria-label="Financiamiento">
+  <div class="cp-container">
+    <div class="cp-head reveal">
       <div>
-        <span class="eyebrow">Servicios Financieros</span>
-        <h2 class="section-title">Financiamiento a Medida</h2>
-        <p class="section-lead" style="margin-top:10px;">
+        <span class="cp-eyebrow">Servicios Financieros</span>
+        <h2 class="cp-title">Financiamiento a Medida</h2>
+        <p class="cp-lead">
           Estructuras financieras claras y confidenciales, diseñadas junto a las principales entidades bancarias del país.
         </p>
       </div>
-      <div class="collection-meta-block">
-        <div class="collection-stat">
+      <div class="cp-head-pills">
+        <div class="cp-metric-pill">
           <small>Evaluación</small>
           <strong class="tabular">24 h</strong>
         </div>
-        <div class="collection-stat">
+        <div class="cp-metric-pill">
           <small>Plazos</small>
           <strong class="tabular">24–72 m</strong>
         </div>
       </div>
     </div>
 
-    <div class="process-steps reveal" role="list" aria-label="Proceso de financiamiento">
-      <div class="process-step" role="listitem">
-        <span class="process-num">01 / SELECCIÓN</span>
-        <div style="margin-bottom:14px;color:var(--text-primary);">${icons.compass(20)}</div>
-        <h3 style="font-family:var(--font-display);font-size:18px;font-weight:500;margin-bottom:8px;">Elige tu unidad y cuota</h3>
-        <p style="color:var(--text-secondary);font-size:13.5px;line-height:1.65;">Simula tu inicial y plazo preferido para proyectar una cuota mensual acorde a tu planificación.</p>
+    <div class="cp-steps reveal" role="list" aria-label="Proceso de financiamiento">
+      <div class="cp-step" role="listitem">
+        <div class="cp-step-top">
+          <span class="cp-step-num">01</span>
+          <span class="cp-step-icon">${icons.compass(18)}</span>
+        </div>
+        <h3 class="cp-step-title">Elige tu unidad y cuota</h3>
+        <p class="cp-step-desc">Simula tu inicial y plazo preferido para proyectar una cuota mensual acorde a tu planificación.</p>
       </div>
-      <div class="process-step" role="listitem">
-        <span class="process-num">02 / EVALUACIÓN</span>
-        <div style="margin-bottom:14px;color:var(--text-primary);">${icons.lock(20)}</div>
-        <h3 style="font-family:var(--font-display);font-size:18px;font-weight:500;margin-bottom:8px;">Gestión confidencial</h3>
-        <p style="color:var(--text-secondary);font-size:13.5px;line-height:1.65;">Nuestro departamento financiero tramita tu perfil ante entidades aliadas en menos de 24 horas hábiles.</p>
+      <div class="cp-step" role="listitem">
+        <div class="cp-step-top">
+          <span class="cp-step-num">02</span>
+          <span class="cp-step-icon">${icons.lock(18)}</span>
+        </div>
+        <h3 class="cp-step-title">Gestión confidencial</h3>
+        <p class="cp-step-desc">Nuestro departamento financiero tramita tu perfil ante entidades aliadas en menos de 24 horas hábiles.</p>
       </div>
-      <div class="process-step" role="listitem">
-        <span class="process-num">03 / ENTREGA</span>
-        <div style="margin-bottom:14px;color:var(--text-primary);">${icons.trendingUp(20)}</div>
-        <h3 style="font-family:var(--font-display);font-size:18px;font-weight:500;margin-bottom:8px;">Aprobación y firma</h3>
-        <p style="color:var(--text-secondary);font-size:13.5px;line-height:1.65;">Recibe la propuesta definitiva de la entidad financiera y coordina la entrega de tu vehículo.</p>
+      <div class="cp-step" role="listitem">
+        <div class="cp-step-top">
+          <span class="cp-step-num">03</span>
+          <span class="cp-step-icon">${icons.trendingUp(18)}</span>
+        </div>
+        <h3 class="cp-step-title">Aprobación y firma</h3>
+        <p class="cp-step-desc">Recibe la propuesta definitiva de la entidad financiera y coordina la entrega de tu vehículo.</p>
       </div>
     </div>
 
-    <div class="two-col-grid" style="align-items:start;">
-      <div style="display:grid;gap:24px;">
-        <div class="calc-box reveal">
-          <span class="eyebrow">Simulador</span>
-          <h3 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:6px;">Calculadora Estimativa</h3>
-          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:22px;">Los valores son referenciales y no constituyen aprobación automática. Las condiciones finales dependen de la entidad financiera.</p>
+    <div class="cp-two-col">
+      <div class="cp-stack">
+        <div class="cp-card reveal">
+          <span class="cp-eyebrow">Simulador</span>
+          <h3 class="cp-card-title">Calculadora Estimativa</h3>
+          <p class="cp-card-sub">Los valores son referenciales y no constituyen aprobación automática. Las condiciones finales dependen de la entidad financiera.</p>
 
-          <div style="display:grid;gap:14px;">
-            <div class="field-group">
-              <label class="field-label" for="fc-price">Valor del vehículo (USD)</label>
-              <input type="number" id="fc-price" class="field-control tabular" value="60000" min="5000" step="1000">
+          <div class="cp-form-grid">
+            <div class="cp-field">
+              <label class="cp-label" for="fc-price">Valor del vehículo (USD)</label>
+              <input type="number" id="fc-price" class="cp-input tabular" value="60000" min="5000" step="1000">
             </div>
-            <div class="field-group">
-              <label class="field-label" for="fc-down">Inicial disponible (USD)</label>
-              <input type="number" id="fc-down" class="field-control tabular" value="12000" min="0" step="1000">
-              <p id="fc-down-pct" style="font-size:11.5px;color:var(--text-secondary);">20% del valor</p>
+            <div class="cp-field">
+              <label class="cp-label" for="fc-down">Inicial disponible (USD)</label>
+              <input type="number" id="fc-down" class="cp-input tabular" value="12000" min="0" step="1000">
+              <p id="fc-down-pct" class="cp-hint">20% del valor</p>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-              <div class="field-group">
-                <label class="field-label" for="fc-months">Plazo</label>
-                <select id="fc-months" class="field-control">
+            <div class="cp-field-row">
+              <div class="cp-field">
+                <label class="cp-label" for="fc-months">Plazo</label>
+                <select id="fc-months" class="cp-input">
                   <option value="24">24 meses</option>
                   <option value="36">36 meses</option>
                   <option value="48" selected>48 meses</option>
@@ -921,74 +928,74 @@ function financiamientoSectionHTML() {
                   <option value="72">72 meses</option>
                 </select>
               </div>
-              <div class="field-group">
-                <label class="field-label" for="fc-rate">Tasa anual (%)</label>
-                <input type="number" id="fc-rate" class="field-control tabular" value="12" min="1" max="40" step="0.5">
+              <div class="cp-field">
+                <label class="cp-label" for="fc-rate">Tasa anual (%)</label>
+                <input type="number" id="fc-rate" class="cp-input tabular" value="12" min="1" max="40" step="0.5">
               </div>
             </div>
           </div>
 
-          <div class="calc-result" aria-live="polite">
+          <div class="cp-calc-result" aria-live="polite">
             <div>
-              <small style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.1em;">Cuota mensual estimada</small>
-              <p class="tabular" id="fc-monthly" style="font-family:Manrope,Inter,sans-serif;font-size:30px;font-weight:600;margin-top:4px;">USD $—</p>
+              <small class="cp-calc-kicker">Cuota mensual estimada</small>
+              <p class="cp-calc-monthly tabular" id="fc-monthly">USD $—</p>
             </div>
-            <div style="text-align:right;font-size:13px;color:var(--text-secondary);">
-              <p>Capital a financiar</p>
-              <p class="tabular" id="fc-financed" style="font-weight:600;color:#fff;margin-top:2px;">—</p>
+            <div class="cp-calc-right">
+              <small>Capital a financiar</small>
+              <strong class="tabular" id="fc-financed">—</strong>
             </div>
           </div>
         </div>
 
-        <div class="panel-box reveal">
-          <span class="eyebrow">Red Bancaria (Demo)</span>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+        <div class="cp-card cp-card--compact reveal">
+          <span class="cp-eyebrow">Red Bancaria (Demo)</span>
+          <div class="cp-bank-pills">
             ${['Banco Popular', 'Banreservas', 'BHD', 'Scotiabank', 'Promerica'].map(b =>
-              `<span style="border:1px solid var(--border-subtle);padding:7px 14px;font-size:12px;color:var(--text-secondary);border-radius:var(--radius-xs);">${b}</span>`).join('')}
+              `<span class="cp-bank-pill">${b}</span>`).join('')}
           </div>
         </div>
       </div>
 
-      <div class="panel-box reveal">
-        <span class="eyebrow">Solicitud Formal</span>
-        <h3 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:6px;">Enviar Pre-solicitud</h3>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:24px;">Completa tus datos y un especialista financiero evaluará las mejores opciones para ti.</p>
+      <div class="cp-card reveal">
+        <span class="cp-eyebrow">Solicitud Formal</span>
+        <h3 class="cp-card-title">Enviar Pre-solicitud</h3>
+        <p class="cp-card-sub">Completa tus datos y un especialista financiero evaluará las mejores opciones para ti.</p>
 
-        <form id="fin-form" novalidate style="display:grid;gap:14px;">
-          <div class="field-group">
-            <label class="field-label" for="fin-name">Nombre completo *</label>
-            <input type="text" id="fin-name" name="name" class="field-control" required placeholder="Su nombre completo" autocomplete="name">
+        <form id="fin-form" novalidate class="cp-form-grid">
+          <div class="cp-field">
+            <label class="cp-label" for="fin-name">Nombre completo *</label>
+            <input type="text" id="fin-name" name="name" class="cp-input" required placeholder="Su nombre completo" autocomplete="name">
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div class="field-group">
-              <label class="field-label" for="fin-phone">Teléfono *</label>
-              <input type="tel" id="fin-phone" name="phone" class="field-control" required placeholder="+1 (809) 555-0000" autocomplete="tel">
+          <div class="cp-field-row">
+            <div class="cp-field">
+              <label class="cp-label" for="fin-phone">Teléfono *</label>
+              <input type="tel" id="fin-phone" name="phone" class="cp-input" required placeholder="+1 (809) 555-0000" autocomplete="tel">
             </div>
-            <div class="field-group">
-              <label class="field-label" for="fin-email">Correo electrónico</label>
-              <input type="email" id="fin-email" name="email" class="field-control" placeholder="correo@ejemplo.com" autocomplete="email">
-            </div>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="fin-vehicle">Vehículo de interés</label>
-            <input type="text" id="fin-vehicle" name="message" class="field-control" placeholder="Ej. Porsche Macan GTS 2022">
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div class="field-group">
-              <label class="field-label" for="fin-income">Ingresos mensuales (USD)</label>
-              <input type="number" id="fin-income" name="monthly_income" class="field-control tabular" placeholder="Opcional" min="0">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="fin-down-pay">Inicial disponible (USD)</label>
-              <input type="number" id="fin-down-pay" name="down_payment" class="field-control tabular" placeholder="Opcional" min="0">
+            <div class="cp-field">
+              <label class="cp-label" for="fin-email">Correo electrónico</label>
+              <input type="email" id="fin-email" name="email" class="cp-input" placeholder="correo@ejemplo.com" autocomplete="email">
             </div>
           </div>
-          <div class="field-group">
-            <label class="field-label" for="fin-comments">Comentarios</label>
-            <textarea id="fin-comments" class="field-control" rows="3" placeholder="Plazo deseado o notas adicionales..."></textarea>
+          <div class="cp-field">
+            <label class="cp-label" for="fin-vehicle">Vehículo de interés</label>
+            <input type="text" id="fin-vehicle" name="message" class="cp-input" placeholder="Ej. Porsche Macan GTS 2022">
           </div>
-          <button type="submit" class="btn-primary" id="fin-submit" style="width:100%;">Enviar solicitud</button>
-          <div id="fin-feedback" role="status" aria-live="polite"></div>
+          <div class="cp-field-row">
+            <div class="cp-field">
+              <label class="cp-label" for="fin-income">Ingresos mensuales (USD)</label>
+              <input type="number" id="fin-income" name="monthly_income" class="cp-input tabular" placeholder="Opcional" min="0">
+            </div>
+            <div class="cp-field">
+              <label class="cp-label" for="fin-down-pay">Inicial disponible (USD)</label>
+              <input type="number" id="fin-down-pay" name="down_payment" class="cp-input tabular" placeholder="Opcional" min="0">
+            </div>
+          </div>
+          <div class="cp-field">
+            <label class="cp-label" for="fin-comments">Comentarios</label>
+            <textarea id="fin-comments" class="cp-input cp-textarea" rows="3" placeholder="Plazo deseado o notas adicionales..."></textarea>
+          </div>
+          <button type="submit" class="cp-btn-primary" id="fin-submit">Enviar solicitud</button>
+          <div id="fin-feedback" class="cp-feedback" role="status" aria-live="polite"></div>
         </form>
       </div>
     </div>
@@ -1027,7 +1034,7 @@ function wireFinForm() {
     const name = form.querySelector('[name="name"]').value.trim();
     const phone = form.querySelector('[name="phone"]').value.trim();
     if (!name || !phone) {
-      feedback.innerHTML = `<p style="color:#fca5a5;font-size:13px;">Por favor ingrese nombre completo y teléfono.</p>`;
+      feedback.innerHTML = `<p class="cp-msg-err">Por favor ingrese nombre completo y teléfono.</p>`;
       return;
     }
     submit.disabled = true;
@@ -1046,11 +1053,11 @@ function wireFinForm() {
           down_payment: form.querySelector('[name="down_payment"]')?.value ? Number(form.querySelector('[name="down_payment"]').value) : null
         })
       });
-      feedback.innerHTML = `<p style="color:#6ee7b7;font-size:13px;">Solicitud recibida. Un especialista revisará tu perfil en menos de 24 horas.</p>`;
+      feedback.innerHTML = `<p class="cp-msg-ok">Solicitud recibida. Un especialista revisará tu perfil en menos de 24 horas.</p>`;
       form.reset();
       submit.textContent = 'Solicitud enviada';
     } catch (err) {
-      feedback.innerHTML = `<p style="color:#fca5a5;font-size:13px;">${err.message}</p>`;
+      feedback.innerHTML = `<p class="cp-msg-err">${err.message}</p>`;
       submit.disabled = false;
       submit.textContent = 'Enviar solicitud';
     }
@@ -1058,92 +1065,88 @@ function wireFinForm() {
 }
 
 /* ============================================================================
-   NOSOTROS SECTION
+   NOSOTROS SECTION (CLEAN EDITORIAL)
    ============================================================================ */
 function nosotrosSectionHTML() {
   const pillars = [
-    { icon: icons.search(20), t: 'Transparencia Documentada', d: 'Historial verificado, kilometraje certificado y trazabilidad completa en cada unidad.' },
-    { icon: icons.award(20), t: 'Estándar de Fabricante', d: 'Inspección técnica de 150 puntos antes de incorporar cualquier vehículo al showroom.' },
-    { icon: icons.shield(20), t: 'Respaldo Mecánico', d: 'Cobertura de 90 días sobre tren motriz y sistemas principales para total tranquilidad.' },
-    { icon: icons.layers(20), t: 'Curaduría Selectiva', d: 'No acumulamos volumen: elegimos configuraciones y versiones con alto valor de reventa.' },
-    { icon: icons.zap(20), t: 'Movilidad Eficiente', d: 'Portafolio creciente de motorizaciones híbridas y mild-hybrid de última generación.' },
-    { icon: icons.compass(20), t: 'Atención Personalizada', d: 'Citas privadas en showroom o entrega coordinada a domicilio con total discreción.' }
+    { num: '01', t: 'Transparencia Documentada', d: 'Historial verificado, kilometraje certificado y trazabilidad completa en cada unidad.' },
+    { num: '02', t: 'Estándar de Fabricante', d: 'Inspección técnica de 150 puntos antes de incorporar cualquier vehículo al showroom.' },
+    { num: '03', t: 'Respaldo Mecánico', d: 'Cobertura de 90 días sobre tren motriz y sistemas principales para total tranquilidad.' },
+    { num: '04', t: 'Curaduría Selectiva', d: 'No acumulamos volumen: elegimos configuraciones y versiones con alto valor de reventa.' },
+    { num: '05', t: 'Movilidad Eficiente', d: 'Portafolio creciente de motorizaciones híbridas y mild-hybrid de última generación.' },
+    { num: '06', t: 'Atención Personalizada', d: 'Citas privadas en showroom o entrega coordinada a domicilio con total discreción.' }
   ];
 
   return `
-<section id="nosotros" style="background:var(--bg-void);border-top:1px solid var(--border-subtle);scroll-margin-top:72px;" aria-label="Sobre nosotros">
-  <div class="page-section">
-    <div class="section-header reveal">
+<section id="nosotros" class="cp-section cp-section--white" aria-label="Sobre nosotros">
+  <div class="cp-container">
+    <div class="cp-head reveal">
       <div>
-        <span class="eyebrow">Nuestra Filosofía</span>
-        <h2 class="section-title">Excelencia Automotriz sin Concesiones</h2>
-        <p class="section-lead" style="margin-top:10px;">
+        <span class="cp-eyebrow">Nuestra Filosofía</span>
+        <h2 class="cp-title">Excelencia Automotriz sin Concesiones</h2>
+        <p class="cp-lead">
           Más de quince años redefiniendo la adquisición de vehículos de alta gama con rigor técnico y trato directo.
         </p>
       </div>
-      <div class="collection-meta-block">
-        <div class="collection-stat">
+      <div class="cp-head-pills">
+        <div class="cp-metric-pill">
           <small>Trayectoria</small>
           <strong class="tabular">15+ años</strong>
         </div>
-        <div class="collection-stat">
+        <div class="cp-metric-pill">
           <small>Entregas</small>
           <strong class="tabular">350+</strong>
         </div>
       </div>
     </div>
 
-    <div class="two-col-grid reveal" style="align-items:center;gap:48px;margin-bottom:84px;">
-      <div>
-        <span class="eyebrow">El Origen</span>
-        <h3 class="section-title" style="margin-bottom:20px;">Cada vehículo cuenta una historia de ingeniería.</h3>
-        <p style="color:var(--text-secondary);font-size:15.5px;line-height:1.8;margin-bottom:18px;">
+    <div class="cp-story reveal">
+      <div class="cp-story-copy">
+        <span class="cp-eyebrow">El Origen</span>
+        <h3 class="cp-story-title">Cada vehículo cuenta una historia de ingeniería.</h3>
+        <p class="cp-story-p">
           Apex Motors nació con el propósito de transformar la compra de un automóvil premium en una experiencia transparente, serena y libre de fricciones.
         </p>
-        <p style="color:var(--text-secondary);font-size:15.5px;line-height:1.8;">
+        <p class="cp-story-p">
           Nuestro equipo audita cada unidad en taller especializado antes de presentarla en galería, garantizando que el estado estético y mecánico esté a la altura de las expectativas más exigentes.
         </p>
       </div>
-      <div style="aspect-ratio:16/10;overflow:hidden;background:var(--bg-gallery);border:1px solid var(--border-subtle);">
-        <img src="/assets/vehicles/hero-prado.jpg" alt="Galería Apex Motors" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+      <div class="cp-story-media">
+        <img src="/assets/vehicles/hero-prado.jpg" alt="Galería Apex Motors" loading="lazy">
       </div>
     </div>
 
-    <div style="margin-bottom:84px;">
-      <div class="section-header reveal" style="margin-bottom:32px;">
-        <div>
-          <span class="eyebrow">Principios</span>
-          <h3 class="section-title">Nuestros Pilares</h3>
-        </div>
+    <div class="cp-pillars-wrap">
+      <div class="cp-subhead reveal">
+        <span class="cp-eyebrow">Principios</span>
+        <h3 class="cp-subtitle">Nuestros Pilares</h3>
       </div>
-      <div class="pillar-grid reveal" role="list">
+      <div class="cp-pillars reveal" role="list">
         ${pillars.map(p => `
-          <div class="pillar-cell" role="listitem">
-            <div style="margin-bottom:16px;color:var(--accent-warm);">${p.icon}</div>
-            <h4 style="font-family:var(--font-display);font-size:17px;font-weight:500;margin-bottom:8px;">${p.t}</h4>
-            <p style="color:var(--text-secondary);font-size:13.5px;line-height:1.65;">${p.d}</p>
+          <div class="cp-pillar" role="listitem">
+            <span class="cp-pillar-num tabular">${p.num}</span>
+            <h4 class="cp-pillar-title">${p.t}</h4>
+            <p class="cp-pillar-desc">${p.d}</p>
           </div>`).join('')}
       </div>
     </div>
 
     <div>
-      <div class="section-header reveal" style="margin-bottom:32px;">
-        <div>
-          <span class="eyebrow">Dirección (Demo)</span>
-          <h3 class="section-title">Equipo Especialista</h3>
-        </div>
+      <div class="cp-subhead reveal">
+        <span class="cp-eyebrow">Dirección (Demo)</span>
+        <h3 class="cp-subtitle">Equipo Especialista</h3>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle);" role="list">
+      <div class="cp-team-grid" role="list">
         ${[
           { name: 'Alejandro Morales', role: 'Director General', code: '01' },
           { name: 'Sofía Ramírez', role: 'Gerente Comercial', code: '02' },
           { name: 'Carlos Peña', role: 'Asesor Senior', code: '03' },
           { name: 'Valentina Cruz', role: 'Dirección Financiera', code: '04' }
-        ].map(m => `
-          <div class="reveal" role="listitem" style="background:var(--bg-void);padding:28px 24px;">
-            <span style="font-size:11px;letter-spacing:.16em;color:var(--accent-warm);">${m.code}</span>
-            <p style="font-family:var(--font-display);font-weight:500;font-size:17px;margin-top:10px;">${m.name}</p>
-            <p style="color:var(--text-secondary);font-size:13px;margin-top:4px;">${m.role}</p>
+        ].map((m, idx) => `
+          <div class="cp-team-card reveal" role="listitem" style="--stagger:${idx};">
+            <span class="cp-team-code tabular">${m.code}</span>
+            <p class="cp-team-name">${m.name}</p>
+            <p class="cp-team-role">${m.role}</p>
           </div>`).join('')}
       </div>
     </div>
@@ -1152,56 +1155,56 @@ function nosotrosSectionHTML() {
 }
 
 /* ============================================================================
-   CONTACTO SECTION
+   CONTACTO SECTION (CLEAN PREMIUM)
    ============================================================================ */
 function contactoSectionHTML(s) {
   const waHref = `https://wa.me/${s.whatsapp_number}?text=${encodeURIComponent('Hola, me gustaría recibir información sobre sus vehículos disponibles.')}`;
 
   return `
-<section id="contacto" style="background:var(--bg-gallery);border-top:1px solid var(--border-subtle);scroll-margin-top:72px;" aria-label="Contacto">
-  <div class="page-section">
-    <div class="section-header reveal">
+<section id="contacto" class="cp-section cp-section--smoke" aria-label="Contacto">
+  <div class="cp-container">
+    <div class="cp-head reveal">
       <div>
-        <span class="eyebrow">Atención Directa</span>
-        <h2 class="section-title">Visítanos o Escríbenos</h2>
-        <p class="section-lead" style="margin-top:10px;">
+        <span class="cp-eyebrow">Atención Directa</span>
+        <h2 class="cp-title">Visítanos o Escríbenos</h2>
+        <p class="cp-lead">
           Coordinamos visitas privadas en nuestro showroom y asesoría remota inmediata.
         </p>
       </div>
     </div>
 
-    <div class="two-col-grid" style="align-items:start;">
-      <div style="display:grid;gap:24px;">
-        <div class="panel-box reveal">
-          <span class="eyebrow">Showroom</span>
-          <h3 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:22px;">Información de Contacto</h3>
-          <dl style="display:grid;gap:18px;font-size:14px;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <span style="color:var(--accent-warm);margin-top:2px;">${icons.mapPin(17)}</span>
+    <div class="cp-two-col">
+      <div class="cp-stack">
+        <div class="cp-card reveal">
+          <span class="cp-eyebrow">Showroom</span>
+          <h3 class="cp-card-title">Información de Contacto</h3>
+          <dl class="cp-contact-list">
+            <div class="cp-contact-item">
+              <span class="cp-contact-icon">${icons.mapPin(17)}</span>
               <div>
-                <dt class="field-label">Dirección</dt>
-                <dd style="margin-top:4px;">${s.address}</dd>
+                <dt class="cp-label">Dirección</dt>
+                <dd class="cp-contact-val">${s.address}</dd>
               </div>
             </div>
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <span style="color:var(--accent-warm);margin-top:2px;">${icons.phone(17)}</span>
+            <div class="cp-contact-item">
+              <span class="cp-contact-icon">${icons.phone(17)}</span>
               <div>
-                <dt class="field-label">Teléfono</dt>
-                <dd style="margin-top:4px;"><a href="tel:${s.phone}" style="text-decoration:underline;">${s.phone}</a></dd>
+                <dt class="cp-label">Teléfono</dt>
+                <dd class="cp-contact-val"><a href="tel:${s.phone}">${s.phone}</a></dd>
               </div>
             </div>
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <span style="color:var(--accent-warm);margin-top:2px;">${icons.mail(17)}</span>
+            <div class="cp-contact-item">
+              <span class="cp-contact-icon">${icons.mail(17)}</span>
               <div>
-                <dt class="field-label">Correo electrónico</dt>
-                <dd style="margin-top:4px;"><a href="mailto:${s.email}" style="text-decoration:underline;">${s.email}</a></dd>
+                <dt class="cp-label">Correo electrónico</dt>
+                <dd class="cp-contact-val"><a href="mailto:${s.email}">${s.email}</a></dd>
               </div>
             </div>
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <span style="color:var(--accent-warm);margin-top:2px;">${icons.clock(17)}</span>
+            <div class="cp-contact-item">
+              <span class="cp-contact-icon">${icons.clock(17)}</span>
               <div>
-                <dt class="field-label">Horarios</dt>
-                <dd style="margin-top:4px;color:var(--text-secondary);line-height:1.7;">
+                <dt class="cp-label">Horarios</dt>
+                <dd class="cp-contact-val cp-contact-hours">
                   Lunes – Viernes: ${s.business_hours?.weekdays || '9:00 AM – 7:00 PM'}<br>
                   Sábado: ${s.business_hours?.saturday || '9:00 AM – 5:00 PM'}<br>
                   Domingo: ${s.business_hours?.sunday || 'Cita previa'}
@@ -1210,48 +1213,48 @@ function contactoSectionHTML(s) {
             </div>
           </dl>
 
-          <div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap;">
-            <a href="${waHref}" target="_blank" rel="noopener" class="btn-primary">${icons.whatsapp(16)} Escribir por WhatsApp</a>
-            <a href="tel:${s.phone}" class="btn-secondary">${icons.phone(15)} Llamar ahora</a>
+          <div class="cp-contact-actions">
+            <a href="${waHref}" target="_blank" rel="noopener" class="cp-btn-primary">${icons.whatsapp(16)} Escribir por WhatsApp</a>
+            <a href="tel:${s.phone}" class="cp-btn-secondary">${icons.phone(15)} Llamar ahora</a>
           </div>
         </div>
 
-        <div class="panel-box reveal" style="padding:0;overflow:hidden;">
-          <div style="padding:16px 24px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
-            <h4 style="font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;">Ubicación</h4>
-            <span style="font-size:12px;color:var(--text-secondary);">Santo Domingo (Demo)</span>
+        <div class="cp-card cp-map-card reveal">
+          <div class="cp-map-head">
+            <h4>Ubicación</h4>
+            <span>Santo Domingo (Demo)</span>
           </div>
           <iframe
             title="Mapa de ubicación de Apex Motors"
             src="https://www.openstreetmap.org/export/embed.html?bbox=-69.946%2C18.462%2C-69.926%2C18.482&layer=mapnik"
-            style="width:100%;height:280px;border:0;filter:invert(92%) hue-rotate(180deg) contrast(0.92);"
+            class="cp-map-frame"
             loading="lazy"></iframe>
         </div>
       </div>
 
-      <div class="panel-box reveal">
-        <span class="eyebrow">Mensaje Directo</span>
-        <h3 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:6px;">Envíanos una Consulta</h3>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:24px;">¿Buscas un modelo específico o deseas agendar una cita privada?</p>
-        <form id="contact-form" novalidate style="display:grid;gap:14px;">
-          <div class="field-group">
-            <label class="field-label" for="c-name">Nombre completo *</label>
-            <input type="text" id="c-name" name="name" class="field-control" required placeholder="Su nombre completo" autocomplete="name">
+      <div class="cp-card reveal">
+        <span class="cp-eyebrow">Mensaje Directo</span>
+        <h3 class="cp-card-title">Envíanos una Consulta</h3>
+        <p class="cp-card-sub">¿Buscas un modelo específico o deseas agendar una cita privada?</p>
+        <form id="contact-form" novalidate class="cp-form-grid">
+          <div class="cp-field">
+            <label class="cp-label" for="c-name">Nombre completo *</label>
+            <input type="text" id="c-name" name="name" class="cp-input" required placeholder="Su nombre completo" autocomplete="name">
           </div>
-          <div class="field-group">
-            <label class="field-label" for="c-phone">Teléfono *</label>
-            <input type="tel" id="c-phone" name="phone" class="field-control" required placeholder="+1 (809) 555-0000" autocomplete="tel">
+          <div class="cp-field">
+            <label class="cp-label" for="c-phone">Teléfono *</label>
+            <input type="tel" id="c-phone" name="phone" class="cp-input" required placeholder="+1 (809) 555-0000" autocomplete="tel">
           </div>
-          <div class="field-group">
-            <label class="field-label" for="c-email">Correo electrónico</label>
-            <input type="email" id="c-email" name="email" class="field-control" placeholder="correo@ejemplo.com" autocomplete="email">
+          <div class="cp-field">
+            <label class="cp-label" for="c-email">Correo electrónico</label>
+            <input type="email" id="c-email" name="email" class="cp-input" placeholder="correo@ejemplo.com" autocomplete="email">
           </div>
-          <div class="field-group">
-            <label class="field-label" for="c-msg">Mensaje *</label>
-            <textarea id="c-msg" name="message" class="field-control" rows="4" required placeholder="Cuéntanos cómo podemos ayudarte..."></textarea>
+          <div class="cp-field">
+            <label class="cp-label" for="c-msg">Mensaje *</label>
+            <textarea id="c-msg" name="message" class="cp-input cp-textarea" rows="4" required placeholder="Cuéntanos cómo podemos ayudarte..."></textarea>
           </div>
-          <button type="submit" class="btn-primary" id="c-submit" style="width:100%;">Enviar mensaje</button>
-          <div id="c-feedback" role="status" aria-live="polite"></div>
+          <button type="submit" class="cp-btn-primary" id="c-submit">Enviar mensaje</button>
+          <div id="c-feedback" class="cp-feedback" role="status" aria-live="polite"></div>
         </form>
       </div>
     </div>
@@ -1270,7 +1273,7 @@ function wireContactForm() {
     const message = form.querySelector('[name="message"]').value.trim();
 
     if (!name || !phone || !message) {
-      feedback.innerHTML = `<p style="color:#fca5a5;font-size:13px;">Complete nombre, teléfono y mensaje.</p>`;
+      feedback.innerHTML = `<p class="cp-msg-err">Complete nombre, teléfono y mensaje.</p>`;
       return;
     }
     submit.disabled = true;
@@ -1286,19 +1289,20 @@ function wireContactForm() {
           message
         })
       });
-      feedback.innerHTML = `<p style="color:#6ee7b7;font-size:13px;">Mensaje enviado correctamente. Te contactaremos pronto.</p>`;
+      feedback.innerHTML = `<p class="cp-msg-ok">Mensaje enviado correctamente. Te contactaremos pronto.</p>`;
       form.reset();
       submit.textContent = 'Mensaje enviado';
     } catch (err) {
-      feedback.innerHTML = `<p style="color:#fca5a5;font-size:13px;">${err.message}</p>`;
+      feedback.innerHTML = `<p class="cp-msg-err">${err.message}</p>`;
       submit.disabled = false;
       submit.textContent = 'Enviar mensaje';
     }
   });
 }
 
-export function footerHTML() {
+export function footerHTML(variant = 'dark') {
   const s = getSettings();
+  const isLight = variant === 'light';
   const navItems = [
     { href: '#inicio', scroll: 'inicio', label: 'Inicio' },
     { href: '#inventario', scroll: 'inventario', label: 'Inventario' },
@@ -1307,7 +1311,7 @@ export function footerHTML() {
     { href: '#contacto', scroll: 'contacto', label: 'Contacto' }
   ];
   return `
-<footer class="site-footer" role="contentinfo">
+<footer class="site-footer${isLight ? ' site-footer--light' : ''}" role="contentinfo">
   <div class="footer-grid">
     <div>
       <p style="font-family:Manrope,Inter,sans-serif;font-size:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;">Apex Motors</p>
